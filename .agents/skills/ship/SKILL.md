@@ -11,16 +11,16 @@ gate this turn is sent back (`ready_claim_gate.py`).
 
 ## Loop
 
-1. `bash .claude/scripts/pr.sh ready N` prints the state: conflicts, commits behind, failing
+1. `bash .agents/scripts/pr.sh ready N` prints the state: conflicts, commits behind, failing
    checks, unresolved threads.
-2. **Behind main or conflicting**: `bash .claude/scripts/pr.sh sync N`; for a conflict,
+2. **Behind main or conflicting**: `bash .agents/scripts/pr.sh sync N`; for a conflict,
    `git fetch origin && git merge origin/main`, resolve, run `make check`, push.
    Migrations after a merge: `make check-migrations` (one head).
 3. **Failing check**: read the log (`gh run view --log-failed`), reproduce locally, fix,
    push. Never re-run a red job hoping it turns green without a reason.
-4. **Review threads**: `bash .claude/scripts/pr.sh threads N`. For each: fix it (red-first
+4. **Review threads**: `bash .agents/scripts/pr.sh threads N`. For each: fix it (red-first
    if it reports a bug) or answer why not, then
-   `bash .claude/scripts/pr.sh reply-resolve N THREAD_ID "Fixed in <sha>: ..."`.
+   `bash .agents/scripts/pr.sh reply-resolve N THREAD_ID "Fixed in <sha>: ..."`.
 5. Repeat until `pr.sh ready N` prints `READY #N`.
 6. Report: `READY #N`, the PR link, and one line per thing that changed since the last
    report. Move the Linear issue to in-review if it is not there yet.

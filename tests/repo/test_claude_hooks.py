@@ -1,4 +1,4 @@
-"""The committed Claude Code hooks (``.claude/hooks/``) block what they claim to block.
+"""The committed Claude Code hooks (``.agents/hooks/``) block what they claim to block.
 
 Claude Code blocks a tool call only when a PreToolUse hook exits 2; any other non-zero exit is
 a non-blocking error and the command runs. So every case here asserts the exact exit code, and
@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-HOOKS = REPO_ROOT / ".claude" / "hooks"
+HOOKS = REPO_ROOT / ".agents" / "hooks"
 GUARD = HOOKS / "bash_guard.py"
 RUFF_HOOK = HOOKS / "ruff_on_edit.py"
 SETTINGS = REPO_ROOT / ".claude" / "settings.json"
@@ -275,8 +275,8 @@ def test_settings_wire_both_hooks_and_ask_for_merges() -> None:
     settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
     pre = json.dumps(settings["hooks"]["PreToolUse"])
     post = json.dumps(settings["hooks"]["PostToolUse"])
-    assert ".claude/hooks/bash_guard.py" in pre
-    assert ".claude/hooks/ruff_on_edit.py" in post
+    assert ".agents/hooks/bash_guard.py" in pre
+    assert ".agents/hooks/ruff_on_edit.py" in post
     ask = settings["permissions"]["ask"]
     assert "Bash(gh pr merge *)" in ask
     assert "Bash(gh api */merge*)" in ask

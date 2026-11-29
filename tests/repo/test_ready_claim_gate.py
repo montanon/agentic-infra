@@ -16,8 +16,8 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-HOOK = REPO_ROOT / ".claude" / "hooks" / "ready_claim_gate.py"
-PR_SH = REPO_ROOT / ".claude" / "scripts" / "pr.sh"
+HOOK = REPO_ROOT / ".agents" / "hooks" / "ready_claim_gate.py"
+PR_SH = REPO_ROOT / ".agents" / "scripts" / "pr.sh"
 SETTINGS = REPO_ROOT / ".claude" / "settings.json"
 
 
@@ -73,7 +73,7 @@ def test_a_ready_claim_without_proof_is_sent_back(tmp_path: Path) -> None:
 
 
 def test_a_passing_pr_sh_ready_this_turn_lets_the_claim_through(tmp_path: Path) -> None:
-    records = [_human("ship it"), *_bash("bash .claude/scripts/pr.sh ready 3619", PASS_OUTPUT)]
+    records = [_human("ship it"), *_bash("bash .agents/scripts/pr.sh ready 3619", PASS_OUTPUT)]
     records.append(_assistant("PR #3619 is ready to merge."))
     assert not _blocked(_run(records, tmp_path))
 
@@ -145,7 +145,7 @@ def test_pr_sh_prints_the_line_the_hook_reads() -> None:
 
 def test_settings_wire_the_stop_hook() -> None:
     stop = json.dumps(json.loads(SETTINGS.read_text(encoding="utf-8"))["hooks"]["Stop"])
-    assert ".claude/hooks/ready_claim_gate.py" in stop
+    assert ".agents/hooks/ready_claim_gate.py" in stop
 
 
 @pytest.mark.skipif(not Path("/usr/bin/python3").exists(), reason="no system python3")

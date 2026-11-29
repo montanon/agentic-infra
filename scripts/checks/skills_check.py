@@ -1,4 +1,4 @@
-"""Every skill in .claude/skills/ is loadable: frontmatter with a matching name and a description,
+"""Every skill in .agents/skills/ is loadable: frontmatter with a matching name and a description,
 and every relative link in it points at a file that exists."""
 
 import re
@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILLS = ROOT / ".claude" / "skills"
+SKILLS = ROOT / ".agents" / "skills"
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 LINK = re.compile(r"\]\((?!https?://|#|mailto:)([^)\s]+)\)")
 MAX_DESCRIPTION = 1024

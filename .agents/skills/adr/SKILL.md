@@ -8,7 +8,7 @@ description: Write an Architecture Decision Record in docs/adr/ for a decision t
 ## When
 
 Write one when reversing the choice would cost more than a day: a framework or library, a
-schema shape, an API contract, a security boundary, a rule in `.claude/rules/`. Not for
+schema shape, an API contract, a security boundary, a rule in `.agents/rules/`. Not for
 naming, formatting or anything a linter decides.
 
 ## Steps

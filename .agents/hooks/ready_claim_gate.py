@@ -132,13 +132,13 @@ def verdict(lines: list[str]) -> Optional[str]:
     if not claimed:
         if proven:
             return None
-        subject, cmds = "a PR", "bash .claude/scripts/pr.sh ready <PR>"
+        subject, cmds = "a PR", "bash .agents/scripts/pr.sh ready <PR>"
     else:
         missing = sorted(claimed - proven)
         if not missing:
             return None
         subject = ", ".join(f"#{n}" for n in missing)
-        cmds = "; ".join(f"bash .claude/scripts/pr.sh ready {n}" for n in missing)
+        cmds = "; ".join(f"bash .agents/scripts/pr.sh ready {n}" for n in missing)
     return (
         f"Your last message calls {subject} ready, but `pr.sh ready` has not printed READY for it this turn. "
         f"Run `{cmds}`. If it passes, keep the claim; if not, say what is still open instead of 'ready'."
