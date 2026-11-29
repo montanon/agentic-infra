@@ -24,3 +24,14 @@ def test_list_limit_is_clamped(session: Session) -> None:
         items.create_item(session, f"item {n}")
     assert len(items.list_items(session, limit=0)) == 1
     assert len(items.list_items(session, limit=10_000)) == 3
+
+
+def test_name_that_fits_once_trimmed_is_accepted(client: TestClient) -> None:
+    # ASI-23: 202 characters as sent, 199 after trimming; it used to be rejected with 422.
+    response = client.post("/api/items", json={"name": " " + "a" * 199 + "  "})
+    assert response.status_code == 201
+    assert response.json()["name"] == "a" * 199
+
+
+def test_name_over_the_limit_after_trimming_is_rejected(client: TestClient) -> None:
+    assert client.post("/api/items", json={"name": "  " + "a" * 201 + "  "}).status_code == 422
