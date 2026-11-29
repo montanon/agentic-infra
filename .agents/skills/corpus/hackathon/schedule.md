@@ -1,35 +1,42 @@
 # Schedule
-- Sources: participant prep notes at https://github.com/domingobarandar-lang/hack-infra-futuro (README, "Horario tentativo", taken from the sponsor deck at https://hackinfrafuturo.cl/deck)
+- Sources: https://hackinfrafuturo.cl/deck (slide 05, "Tentative event schedule", read in a browser 2026-11-29)
 - Last verified: 2026-11-29
-- Confidence: second-hand
+- Confidence: official
 
-Tentative, subject to change. Times are Santiago local time (UTC-3 in December).
+The deck marks it as a **proposed** schedule: times, speakers and activities are subject to
+confirmation. Santiago time (UTC-3 in December).
 
-## Saturday 5 December
-
-| Time | What |
-|---|---|
-| 12:00 | Arrival and lunch |
-| 13:00 | Opening: rules and **how the judges will evaluate** |
-| 13:30-14:30 | Two talks (one by CENIA, Chile's national AI centre) |
-| 14:30 | **Building starts.** Mentors available; work continues overnight |
-| 20:00 | Dinner |
-
-## Sunday 6 December
+## Saturday 5 December (from 14:00)
 
 | Time | What |
 |---|---|
-| 02:00 | Late-night meal |
+| 14:00 | Doors open and team matchmaking. Check-in; people who come solo find a team |
+| 16:00 | Official kickoff: welcome from UDD, Pablo Barceló (director of CENIA) and Buk; then the hackathon, mentors and judges |
+| 16:55 | Track presentation and team selection |
+| **17:30** | **Teams start their projects.** Mentors available; work continues overnight |
+| 19:30 | Dinner |
+| 23:00 | Kahoot quiz, then a pitch workshop (how to design a good presentation and pitch) |
+
+## Sunday 6 December (until 18:00)
+
+| Time | What |
+|---|---|
+| 03:00-06:00 | Late-night food |
 | 08:00 | Breakfast |
-| 10:30 | **Submissions close.** How to submit and present is explained |
-| until 13:00 | Lunch and demo preparation |
-| 13:00-15:30 | **Judging at the tables**: judges visit each team |
-| 15:30-16:00 | Judges choose the winners |
-| 16:00-17:00 | Awards; finalists demo on stage |
+| **13:00** | **Project submission deadline.** Hacking ends; lunch until 13:45 |
+| 13:45-15:45 | Presentations from all teams: judges visit each table to see the projects |
+| 16:15-17:00 | Final presentations: finalists on stage |
+| 17:00-17:30 | Judges select the winners |
+| 17:30-18:00 | Awards ceremony and closing |
 
 ## What this means for planning
 
-- Real building time is **20 hours** (Saturday 14:30 to Sunday 10:30).
-- Judging is at the table with the software running: a live demo beats slides. Keep the
-  demo path tested end to end from the first hours (the walking skeleton).
-- Plan a feature freeze around Sunday 08:00 and spend the rest on the demo path.
+- Building runs from Saturday 17:30 to Sunday 13:00: **19.5 hours**, and the challenge
+  details only arrive at 16:55, after the kickoff.
+- Judging is at the table, with the software running, then finalists demo on stage to
+  "500 engineers and investors" (deck): a working demo beats slides. Keep the demo path
+  tested end to end from the first hours (the walking skeleton).
+- Plan a feature freeze around Sunday 10:00, and keep the last three hours for the demo
+  path and the submission.
+- An earlier, unofficial transcription of the deck (participant notes) gave a 12:00 start
+  and a 10:30 deadline. It is superseded by this version.

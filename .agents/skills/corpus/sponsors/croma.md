@@ -1,18 +1,20 @@
 # Croma
-- Sources: MCP directory listing at https://www.mcpbundles.com/skills/usecroma-mcp-c67681df69 (third party); participant prep notes at https://github.com/domingobarandar-lang/hack-infra-futuro (sponsors/gobierno.md); docs at https://docs.usecroma.com/mcp could not be read automatically (2026-11-29)
+- Sources: https://docs.usecroma.com/ (docs home, read 2026-11-29), https://hackinfrafuturo.cl (sponsor section, read in a browser 2026-11-29); https://usecroma.com returned HTTP 404
 - Last verified: 2026-11-29
-- Confidence: unverified
+- Confidence: official
 
-A government-data API for AI agents (Claude, ChatGPT), sponsor of the event and the natural
-data source for the agent-ready government track.
+An API and MCP server for **official government data**: company registries, court cases,
+sanctions lists, laws and official gazettes. The natural data source for the agent-ready
+government track.
 
-- **Data**: official legal, tax and public-registry records. The directory listing names
-  Colombia, Peru, Mexico, Brazil and the United States; the participant's notes say 9
-  countries and list court cases, companies, sanctions, vehicles, procurement and legislation.
-- **Access**: an MCP server with documentation search and read-only queries over a virtual
-  file system (directory listing). Docs: https://docs.usecroma.com/mcp.
-- **Perk**: every participant gets one month of the Hobby plan (20,000 credits); prizes in
-  Pro and Standard plans (participant's notes).
+| | |
+|---|---|
+| Coverage | Docs: **11 countries, 92 sources, including 10 for Chile**. The event site says "9 países" and lists court cases, companies, sanctions, vehicles, procurement and legislation. The docs are newer: trust them, and check the source list for what you need |
+| Docs | https://docs.usecroma.com/ · docs for LLMs: https://docs.usecroma.com/llms.txt |
+| Start | Quickstart https://docs.usecroma.com/quickstart.md · MCP server https://docs.usecroma.com/mcp-server.md · API reference https://docs.usecroma.com/api-reference/overview.md |
+| Features named in the docs | API keys, credits, rate limits, batch and async jobs |
+| Event perks | Everyone: 1 month Hobby (20,000 credits). 1st place: 3 months Pro per member. 2nd and 3rd: 2 months Standard per member ([../hackathon/prizes.md](../hackathon/prizes.md)) |
 
-Before using it: read the docs in a browser, check how and when credits are claimed (so
-they are not spent before the event), and update this file with confidence `official`.
+**Not ingested yet:** the auth header, endpoints, the Chilean source list and the MCP setup.
+Read `llms.txt` and the MCP page with the `corpus-ingest` skill before writing code against it.
+Check how and when the event credits are claimed, so they are not spent before the event.
