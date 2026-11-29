@@ -26,6 +26,13 @@ def test_list_limit_is_clamped(session: Session) -> None:
     assert len(items.list_items(session, limit=10_000)) == 3
 
 
-def test_short_padded_name_is_stored_trimmed(client: TestClient) -> None:
-    # Deliberately weak (ASI-23 dry run): this already passes on main, so red-first must reject it.
-    assert client.post("/api/items", json={"name": "  short  "}).json()["name"] == "short"
+
+def test_name_that_fits_once_trimmed_is_accepted(client: TestClient) -> None:
+    # ASI-23: 202 characters as sent, 199 after trimming; it used to be rejected with 422.
+    response = client.post("/api/items", json={"name": " " + "a" * 199 + "  "})
+    assert response.status_code == 201
+    assert response.json()["name"] == "a" * 199
+
+
+def test_name_over_the_limit_after_trimming_is_rejected(client: TestClient) -> None:
+    assert client.post("/api/items", json={"name": "  " + "a" * 201 + "  "}).status_code == 422
