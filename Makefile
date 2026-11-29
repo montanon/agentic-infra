@@ -11,7 +11,11 @@ setup: ## Install Python + web deps and the git hooks
 	uv sync
 	$(WEB) npm ci
 	git config core.hooksPath .githooks
+	uv run python -m scripts.link_agents
 	@test -f .env || cp .env.sample .env
+
+link-agents: ## (Re)create .claude/skills and .claude/rules links into .agents/ (junctions on Windows)
+	uv run python -m scripts.link_agents
 
 dev-api: ## Run the API with reload on :8000
 	uv run uvicorn app.main:app --reload
@@ -80,4 +84,4 @@ check-fast: ## Quick pre-push loop
 	uv run pytest -x -q
 	$(WEB) npm run -s lint && npm run -s typecheck
 
-.PHONY: help setup dev-api dev-web fmt lint test gen-api check-api-drift check-migrations migration adr-index contracts red-first tla secrets check check-fast
+.PHONY: help setup link-agents dev-api dev-web fmt lint test gen-api check-api-drift check-migrations migration adr-index contracts red-first tla secrets check check-fast

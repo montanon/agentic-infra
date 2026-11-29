@@ -26,7 +26,7 @@ fourth box reads "evaluación de la DIA"; it is the EIA flow, so it is corrected
 ```mermaid
 flowchart TD
     A["Titular ingresa EIA"] -->|"5 días"| B{"SEA: test de admisibilidad"}
-    B -->|No| X["Resolución de inadmisibilidad"]
+    B -->|No| INADMIS["Resolución de inadmisibilidad"]
     B -->|Sí| C["Resolución de admisibilidad"]
     C --> D["SEA solicita a OAECA evaluación del EIA"]
     D -->|"30 días"| E["OAECA evalúan y emiten informes"]
@@ -41,8 +41,8 @@ flowchart TD
     K --> L["Titular presenta Adenda complementaria"]
     L --> M["SEA solicita a OAECA informar Adenda complementaria"]
     M -->|"15 días"| N["SEA elabora y publica ICE"]
-    N -->|"5 días"| O["OAECA visa ICE"]
-    O -->|"4 días"| P["Califica Comisión de Evaluación o Director Ejecutivo"]
+    N -->|"5 días"| VISA["OAECA visa ICE"]
+    VISA -->|"4 días"| P["Califica Comisión de Evaluación o Director Ejecutivo"]
     P --> RCA(("RCA"))
 ```
 
@@ -58,7 +58,7 @@ Redrawn from SEA's "Diagrama de Flujo de una Declaración de Impacto Ambiental"
 ```mermaid
 flowchart TD
     A["Titular ingresa DIA"] -->|"5 días"| B{"SEA: test de admisibilidad"}
-    B -->|No| X["Resolución de inadmisibilidad"]
+    B -->|No| INADMIS["Resolución de inadmisibilidad"]
     B -->|Sí| C["Resolución de admisibilidad"]
     C --> D["SEA solicita a OAECA evaluación de la DIA"]
     D -->|"15 días"| E["OAECA evalúan y emiten informes"]
