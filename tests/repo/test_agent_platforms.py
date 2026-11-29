@@ -27,7 +27,7 @@ def test_agents_md_is_the_instructions_and_claude_md_imports_it() -> None:
     agents_md = ROOT / "AGENTS.md"
     assert agents_md.is_file()
     assert not agents_md.is_symlink()
-    assert "## Hard rules" in agents_md.read_text(encoding="utf-8")
+    assert re.search(r"^## (\d+\. )?Hard rules$", agents_md.read_text(encoding="utf-8"), re.MULTILINE)
     assert re.search(r"^@AGENTS\.md$", (ROOT / "CLAUDE.md").read_text(encoding="utf-8"), re.MULTILINE)
 
 
