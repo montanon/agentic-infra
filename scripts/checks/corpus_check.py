@@ -1,4 +1,4 @@
-"""Validate the corpus skill (.claude/skills/corpus/), which is built for progressive disclosure.
+"""Validate the corpus skill (.agents/skills/corpus/), which is built for progressive disclosure.
 
 Layout::
 
@@ -25,7 +25,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CORPUS = ROOT / ".claude" / "skills" / "corpus"
+CORPUS = ROOT / ".agents" / "skills" / "corpus"
 INDEX = "README.md"
 SOURCES = re.compile(r"^- Sources: \S.+$")
 VERIFIED = re.compile(r"^- Last verified: (\d{4}-\d{2}-\d{2})$")

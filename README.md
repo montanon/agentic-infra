@@ -11,7 +11,7 @@ breaking it.
 - **Mechanical checks in CI**: one migration head with a round-trip, API types in step with
   the backend, ADR index, valid skill files, secret scan, red-first proof for bug fixes,
   TLA+ model checking.
-- **Agent workflow** (Claude Code): skills that run the development loop against Linear,
+- **Agent workflow** (Claude Code, Codex, and any tool that reads `AGENTS.md`): skills that run the development loop against Linear,
   hooks that block merges into `main` and unproven "ready" claims, and path-scoped rules.
 
 ## Quick start
@@ -47,7 +47,7 @@ Linear account the first time Claude Code uses it. No token lives in the repo.
 One knowledge skill, `corpus`, laid out like Anthropic's `claude-api` skill for progressive disclosure:
 
 ```
-.claude/skills/corpus/
+.agents/skills/corpus/
   SKILL.md              index, trust levels, stale-prior warnings, subcommands
   hackathon/README.md   topic index → event, schedule, tracks, rules-and-judging
   sponsors/README.md    topic index → payku, flyra, croma, others
@@ -75,11 +75,11 @@ planted bug that must produce a counterexample, so each model is shown to catch 
 it guards against. The example models an agent handling a payment webhook that the provider
 may deliver more than once.
 
-**Hooks** (`.claude/hooks/`, tested in `tests/repo/`):
+**Hooks** (`.agents/hooks/`, tested in `tests/repo/`):
 - `bash_guard.py` blocks destructive pushes to `main`/`dev`/`master` and merges into `main`.
 - `ruff_on_edit.py` formats each Python file an agent edits and reports what lint remains.
 - `ready_claim_gate.py` sends back a final message that calls a PR ready unless
-  `.claude/scripts/pr.sh ready N` printed `READY #N` in that turn.
+  `.agents/scripts/pr.sh ready N` printed `READY #N` in that turn.
 
 ## Layout
 
@@ -91,7 +91,9 @@ tests/          backend tests; tests/checks and tests/repo test the tooling
 scripts/checks/ the mechanical checks
 specs/          TLA+ models
 docs/adr/       decisions; docs/handoffs/ session hand-offs
-.claude/        rules, skills, hooks, PR helper
+.agents/        skills, rules, hooks, PR helper (shared by every agent)
+.claude/        Claude Code adapter: settings.json, symlinks into .agents/
+.codex/         Codex adapter: config.toml, hooks.json
 ```
 
 ## License

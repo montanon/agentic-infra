@@ -1,0 +1,6 @@
+# Codex project config. Instructions come from AGENTS.md; skills from .agents/skills.
+[mcp_servers.linear]
+url = "https://mcp.linear.app/mcp"
+
+[features]
+hooks = true

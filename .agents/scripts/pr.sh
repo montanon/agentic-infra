@@ -83,7 +83,7 @@ cmd_ready() {
   echo "behind base: $behind"; [ "$behind" = 0 ] || ok=1
   echo "unresolved threads: $open"; [ "$open" = 0 ] || ok=1
   echo "checks not passing: ${failing:-none}"; [ -z "$failing" ] || ok=1
-  # The Stop hook (.claude/hooks/ready_claim_gate.py) looks for this exact line.
+  # The Stop hook (.agents/hooks/ready_claim_gate.py) looks for this exact line.
   [ "$ok" = 0 ] && echo "READY #$pr"
   return "$ok"
 }

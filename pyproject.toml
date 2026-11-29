@@ -91,7 +91,7 @@ ban-relative-imports = "all"
 "alembic/**/*.py" = ["TID251", "ERA001"]
 "scripts/**/*.py" = ["T201", "S603", "S607"]
 # Hooks and the PR helper are stdlib-only scripts that shell out to git/gh by design.
-".claude/hooks/*.py" = ["S603", "S607", "T201", "C901", "PLR0911", "PLR0912", "PLR2004", "BLE001", "UP045", "FURB110", "RET505", "SIM102", "PERF401", "PLW2901", "PLR0915", "RUF001", "RUF002", "RUF003", "N818", "PLR1714"]
+".agents/hooks/*.py" = ["S603", "S607", "T201", "C901", "PLR0911", "PLR0912", "PLR2004", "BLE001", "UP045", "FURB110", "RET505", "SIM102", "PERF401", "PLW2901", "PLR0915", "RUF001", "RUF002", "RUF003", "N818", "PLR1714"]
 
 # ── mypy ────────────────────────────────────────────────────────────────────────
 [tool.mypy]
@@ -102,7 +102,7 @@ files = ["app", "scripts", "tests"]
 plugins = []
 
 [[tool.mypy.overrides]]
-# Hook tests load .claude/hooks/*.py by path (no package), so their helpers are untyped.
+# Hook tests load .agents/hooks/*.py by path (no package), so their helpers are untyped.
 module = "tests.repo.*"
 disallow_untyped_defs = false
 disallow_untyped_calls = false
