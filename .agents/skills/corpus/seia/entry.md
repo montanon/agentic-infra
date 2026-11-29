@@ -18,6 +18,10 @@ flowchart TD
     C -->|"Genera al menos un efecto (ECC) del art. 11"| EIA(("EIA"))
 ```
 
+![SEA diagram: does the project enter the SEIA, and with which instrument](images/sea-instrumentos-de-evaluacion.png)
+
+*Original image: Servicio de Evaluación Ambiental (SEA), Chile, from https://www.sea.gob.cl/sites/default/files/imce/2.2.png, reproduced with attribution.*
+
 ## Must it enter? Ley 19.300 art. 10 (detailed in RSEIA art. 3)
 
 | Letter | Project type (paraphrased; thresholds from RSEIA art. 3) |

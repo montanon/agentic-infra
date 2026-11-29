@@ -46,6 +46,10 @@ flowchart TD
     P --> RCA(("RCA"))
 ```
 
+![SEA diagram: EIA evaluation flow](images/sea-flujo-eia.png)
+
+*Original image: Servicio de Evaluación Ambiental (SEA), Chile, from https://www.sea.gob.cl/sites/default/files/imce/3.1.png, reproduced with attribution.*
+
 ## DIA flow (SEA diagram, redrawn)
 
 Redrawn from SEA's "Diagrama de Flujo de una Declaración de Impacto Ambiental"
@@ -72,6 +76,10 @@ flowchart TD
     N -->|"5 días"| P["Califica Comisión de Evaluación o Director Ejecutivo"]
     P --> RCA(("RCA"))
 ```
+
+![SEA diagram: DIA evaluation flow](images/sea-flujo-dia.png)
+
+*Original image: Servicio de Evaluación Ambiental (SEA), Chile, from https://www.sea.gob.cl/sites/default/files/imce/3.1v2.png, reproduced with attribution.*
 
 ## Every deadline, with its article
 

@@ -18,4 +18,4 @@ document-heavy, and the construction chamber (CChC) sponsors the event.
 
 Traps: deadlines are **días hábiles**; the law changed on 2026-10-17 and the regulation has
 not caught up everywhere (judicial review: 20 días in the law, 30 in the regulation); there is
-**no SEIA API**. The diagrams are redrawn as Mermaid from SEA's images, which are linked.
+**no SEIA API**. Each SEA diagram appears twice: redrawn as Mermaid (searchable, diffable) and as SEA's original image in `images/`, with attribution.
