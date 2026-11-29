@@ -24,3 +24,8 @@ def test_list_limit_is_clamped(session: Session) -> None:
         items.create_item(session, f"item {n}")
     assert len(items.list_items(session, limit=0)) == 1
     assert len(items.list_items(session, limit=10_000)) == 3
+
+
+def test_short_padded_name_is_stored_trimmed(client: TestClient) -> None:
+    # Deliberately weak (ASI-23 dry run): this already passes on main, so red-first must reject it.
+    assert client.post("/api/items", json={"name": "  short  "}).json()["name"] == "short"
