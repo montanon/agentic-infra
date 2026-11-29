@@ -15,3 +15,4 @@
 | A git command inside a temporary worktree reads the wrong commit | In a worktree, `HEAD` is the worktree's own checkout | Resolve refs to SHAs before entering the worktree (`scripts/checks/red_first.py`) |
 | A function default captured a module constant that a test patches | Default values are evaluated once, at definition time | Default to `None` and read the constant inside the function |
 | A shell command touching `.env` is refused | A local hook protects env files | The template is `.env.sample`; edit env files with the editor, not the shell |
+| GitHub shows "Unable to render rich display" for a Mermaid flowchart | Node ids `x`/`o` (any case) are read as edge endings (`--x`, `--o`) | Name nodes with a word; `tests/repo/test_mermaid_blocks.py` checks every block |
