@@ -1,0 +1,32 @@
+---
+name: ship
+description: Bring a pull request to the hand-over gate (current with main, all checks green, every review thread resolved) and report READY, without merging. Use after opening a PR, when CI fails, when review comments arrive, or when asked "is it ready?".
+---
+
+# Ship a PR to READY
+
+A human merges. Claude's job ends at a passing gate. The hooks enforce both: merges into
+`main` are blocked (`bash_guard.py`), and a message that calls a PR "ready" without a passing
+gate this turn is sent back (`ready_claim_gate.py`).
+
+## Loop
+
+1. `bash .claude/scripts/pr.sh ready N` prints the state: conflicts, commits behind, failing
+   checks, unresolved threads.
+2. **Behind main or conflicting**: `bash .claude/scripts/pr.sh sync N`; for a conflict,
+   `git fetch origin && git merge origin/main`, resolve, run `make check`, push.
+   Migrations after a merge: `make check-migrations` (one head).
+3. **Failing check**: read the log (`gh run view --log-failed`), reproduce locally, fix,
+   push. Never re-run a red job hoping it turns green without a reason.
+4. **Review threads**: `bash .claude/scripts/pr.sh threads N`. For each: fix it (red-first
+   if it reports a bug) or answer why not, then
+   `bash .claude/scripts/pr.sh reply-resolve N THREAD_ID "Fixed in <sha>: ..."`.
+5. Repeat until `pr.sh ready N` prints `READY #N`.
+6. Report: `READY #N`, the PR link, and one line per thing that changed since the last
+   report. Move the Linear issue to in-review if it is not there yet.
+
+## Rules
+
+- Never `gh pr merge`, never push to `main`, never force-push a shared branch.
+- "Ready" means `pr.sh ready` printed READY in this turn. Anything else is "not ready yet",
+  with the list of what is open.

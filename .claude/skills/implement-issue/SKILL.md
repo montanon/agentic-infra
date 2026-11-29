@@ -1,0 +1,67 @@
+---
+name: implement-issue
+description: Implement one Linear issue end-to-end, from branch to a pull request with checks green, updating the issue in Linear as it goes. Use when given a Linear issue id (TEAM-123) or asked to "pick up", "build" or "implement" a task.
+---
+
+# Implement a Linear issue
+
+## 1. Load the issue
+
+- Linear MCP `get_issue` with the id. Read the description, acceptance criteria, comments
+  (`list_comments`) and the parent project. Read the ADRs it names.
+- If the acceptance criteria are unclear, ask before writing code.
+- Move it to the team's in-progress state (`list_issue_statuses` for the name, then
+  `save_issue` with `state`) and assign it to the person you work for.
+
+## 2. Branch
+
+```bash
+git fetch origin && git switch -c feat/TEAM-123-short-slug origin/main   # features
+git switch -c fix/TEAM-123-short-slug origin/main                         # bugs (red-first CI runs on fix/*)
+```
+
+The issue id in the branch name makes Linear link the branch and PR automatically.
+
+## 3. Plan in three lines
+
+Which layers change, which tests prove it, and whether a decision is expensive to reverse
+(then write an ADR first: skill `adr`). If the flow involves retries, duplicates or
+concurrency on money or state, consider a TLA+ model (skill `tla-spec`).
+
+## 4. Build test-first
+
+- For each acceptance criterion: write the test, see it fail, make it pass.
+- For a bug, follow `red-test-fix` exactly.
+- Backend change to the API → `make gen-api` and commit the regenerated frontend types.
+- Model change → `make migration m="..."`, read the migration, run `make check-migrations`.
+
+## 5. Verify
+
+```bash
+make check    # lint, types, tests, contracts: the same gates as CI
+```
+
+Fix everything it reports. Do not weaken a rule to pass it; if a rule is wrong, say so in
+the PR and propose an ADR.
+
+## 6. Open the PR
+
+```bash
+git push -u origin HEAD
+gh pr create --base main --title "TEAM-123: <what changed>" --body-file <(cat <<'MD'
+Fixes TEAM-123
+
+## What
+## Why
+## How it was verified
+- [ ] make check green
+- [ ] Red-first evidence (bugs): the failing test output before the fix
+MD
+)
+```
+
+Comment the PR link on the issue (`save_comment`) and move the issue to in-review.
+
+## 7. Hand over
+
+Run `ship` to bring the PR to the ready gate. Never merge it yourself.
