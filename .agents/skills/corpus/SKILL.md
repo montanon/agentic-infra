@@ -1,8 +1,8 @@
 ---
 name: corpus
 description: |-
-  Reference corpus for this project: the Hack Infra Futuro 2026 hackathon (dates, schedule, deadline, tracks, prizes, rules, judging), the sponsor APIs (Payku payments, Flyra CRM and MCP, Croma government data, ElevenLabs/Firecrawl perks) and this repository's stack (version pins, diagnosed pitfalls).
-  TRIGGER — read BEFORE answering or writing code, never from memory — whenever: the prompt mentions the hackathon, a deadline, a track, a prize, the judges or the submission; names a sponsor (Payku, Flyra, Croma, ElevenLabs, Firecrawl, Wispr Flow, Markip, CENIA) or code calls one of their APIs; or a dependency is added or upgraded, or a tool fails in a way that looks like a version problem.
+  Reference corpus for this project: the Hack Infra Futuro 2026 hackathon (dates, schedule, deadline, tracks, prizes, rules, judging), its organisers and sponsors (profiles; Payku payments API, Croma government data, ElevenLabs/Firecrawl perks), Chile's environmental assessment system SEIA/SEA (entry, DIA vs EIA, deadlines, diagrams, participation, appeals, SMA, data) and this repository's stack (version pins, diagnosed pitfalls).
+  TRIGGER — read BEFORE answering or writing code, never from memory — whenever: the prompt mentions the hackathon, a deadline, a track, a prize, the judges or the submission; names an organiser or sponsor (Velum Labs, indies, Alianza Emprende, UDD, Payku, Croma, ElevenLabs, Firecrawl, Wispr Flow, Markip, CENIA, Buk, CChC, Wallbit) or code calls one of their APIs; mentions SEIA, SEA, DIA, EIA, RCA, ICSARA, SMA, environmental permits or "permisología"; or a dependency is added or upgraded, or a tool fails in a way that looks like a version problem.
   SKIP for questions about this repository's own code, which the code answers.
 ---
 
@@ -16,9 +16,10 @@ answers what, and the facts live in those files. Open only what the question nee
 
 | Topic | Covers | Start at |
 |---|---|---|
-| Hackathon | Dates, venue, schedule, the Sunday 10:30 deadline, tracks, prizes, rules, judging, kickoff checklist | [hackathon/README.md](hackathon/README.md) |
-| Sponsors | Sponsor APIs (auth, endpoints, statuses, sandbox data, documented gaps) and perks | [sponsors/README.md](sponsors/README.md) |
+| Hackathon | Dates, venue, schedule, the Sunday 13:00 deadline, tracks, prizes, rules, judging, kickoff checklist | [hackathon/README.md](hackathon/README.md) |
+| Sponsors | Organiser and sponsor profiles; sponsor APIs (auth, endpoints, statuses, sandbox data, documented gaps) and perks | [sponsors/README.md](sponsors/README.md) |
 | Stack | Pinned versions and why; errors already diagnosed and their fixes | [stack/README.md](stack/README.md) |
+| SEIA (environmental assessment, Chile) | How projects enter Chile's SEIA, DIA vs EIA, every stage and deadline, participation, appeals, enforcement, systems and data, reforms | [seia/README.md](seia/README.md) |
 | Live sources | The official URL behind every topic, for anything the files do not cover | [shared/live-sources.md](shared/live-sources.md) |
 
 ## Never guess
@@ -51,7 +52,12 @@ recalled.
 | Area | Stale prior | Current |
 |---|---|---|
 | Event dates | 7-8 November 2026 (an old landing page) | 5-6 December 2026 |
-| Submission deadline | "End of the 24 hours" | Sunday 10:30; judging 13:00-15:30 at the tables |
+| Submission deadline | Sunday 10:30 (participant notes) | **Sunday 13:00**; building starts Saturday 17:30; table judging 13:45-15:45 (official deck) |
+| Team size | 2 to 4 (old landing) | Solo or up to 4 |
+| Tracks | Flyra track; "Agent-ready business" | Agent-ready government, Agent infrastructure, and the **Payku** sponsor track only |
+| Croma coverage | 9 countries (event site) | 11 countries, 92 sources, 10 Chilean (Croma docs) |
+| SEIA judicial review deadline | 30 días (Reglamento art. 81) | 20 días (Ley 19.300 art. 20, version 2026-10-17); confirm with a lawyer |
+| SEIA deadlines | Calendar days | Días hábiles (RSEIA art. 23) |
 | Payku `Sign` encoding | `encodeURIComponent` on values (space → `%20`) | Form encoding (space → `+`); see `sponsors/payku.md` |
 | Payku rejection status | One value | `rejected` on the transaction, `failed` in the webhook example: handle both |
 | Payku errors | Non-2xx means failure | Many errors return HTTP 200: check the body's `status` |

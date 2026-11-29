@@ -1,15 +1,18 @@
 # Other sponsors and perks
-- Sources: participant prep notes at https://github.com/domingobarandar-lang/hack-infra-futuro (README, "Sponsors" table, read 2026-11-29); official sites linked per row
+- Sources: https://hackinfrafuturo.cl (sponsor section, read in a browser 2026-11-29); developer docs linked per row (read 2026-11-29)
 - Last verified: 2026-11-29
-- Confidence: second-hand
+- Confidence: official
 
-| Sponsor | What it is | Perk for participants | Docs |
-|---|---|---|---|
-| ElevenLabs | Voice agents, text-to-speech, speech-to-text | 1 month of the Creator plan; a separate prize for the best use of ElevenLabs | https://elevenlabs.io/docs |
-| Firecrawl | Web search and site extraction into structured data | 5,000 credits | https://docs.firecrawl.dev |
-| Wispr Flow | Voice dictation for writing and coding | 3 months of Pro | https://wisprflow.ai |
-| Markip | Trademark registration | Advice for everyone; trademark registration for the top 3 | — |
-| CENIA | Chile's national AI centre | A talk on Saturday | — |
-| Cámara Chilena de la Construcción, Buk, Universidad del Desarrollo, SmartPlus Robotics | Logo sponsors | — | — |
+Perks for every participant, and where the developer docs are. Prizes per place are in
+[../hackathon/prizes.md](../hackathon/prizes.md); who each sponsor is, in [profiles.md](profiles.md).
 
-The perks are claimed through links the organisers share; confirm on site how and when.
+| Sponsor | Perk for every participant | Developer docs |
+|---|---|---|
+| ElevenLabs | 1 month Creator (131,000 credits) | https://elevenlabs.io/docs, https://elevenlabs.io/docs/llms.txt; quickstart https://elevenlabs.io/docs/eleven-api/quickstart |
+| Firecrawl | 5,000 API credits | https://docs.firecrawl.dev; OpenAPI https://docs.firecrawl.dev/api-reference/v2-openapi.json; MCP https://mcp.firecrawl.dev/v2/mcp (docs https://docs.firecrawl.dev/mcp-server) |
+| Croma | 1 month Hobby (20,000 credits) | [croma.md](croma.md) |
+| Wispr Flow | 3 months Pro | — (dictation app) |
+| Markip | In-person trademark advice and a discount after the event | — |
+
+How and when the perks are claimed is not on the site: expect links from the organisers, and
+confirm on site.
