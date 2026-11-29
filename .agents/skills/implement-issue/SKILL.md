@@ -20,7 +20,12 @@ git fetch origin && git switch -c feat/TEAM-123-short-slug origin/main   # featu
 git switch -c fix/TEAM-123-short-slug origin/main                         # bugs (red-first CI runs on fix/*)
 ```
 
-The issue id in the branch name makes Linear link the branch and PR automatically.
+The issue id in the branch name makes Linear link the branch and PR automatically. Do **not** use
+Linear's suggested branch name as is (`user/asi-23-...`): red-first CI only runs on `fix/*`
+branches (or PRs labelled `bug`). Keep the id, change the prefix: `fix/asi-23-short-slug`.
+
+Before the first push, check the pre-push hook is installed: `git config core.hooksPath` must
+print `.githooks`. If it prints nothing, run `make setup`.
 
 ## 3. Plan in three lines
 

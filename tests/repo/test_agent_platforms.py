@@ -19,8 +19,7 @@ AGENTS = ROOT / ".agents"
 @pytest.mark.parametrize("name", ["skills", "rules"])
 def test_claude_dirs_are_symlinks_into_agents(name: str) -> None:
     link = ROOT / ".claude" / name
-    assert link.is_symlink(), f".claude/{name} must be a symlink (on Windows: git config core.symlinks true)"
-    assert link.readlink() == Path("..") / ".agents" / name
+    assert link.is_symlink() or link.is_junction(), f".claude/{name} must link into .agents/: run `make link-agents`"
     assert link.resolve() == (AGENTS / name).resolve()
 
 
@@ -59,7 +58,8 @@ def test_codex_hooks_run_the_same_guard_and_formatter() -> None:
 def test_codex_and_claude_declare_the_same_mcp_servers() -> None:
     codex = tomllib.loads((ROOT / ".codex" / "config.toml").read_text(encoding="utf-8"))
     claude = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))
-    assert codex["features"]["hooks"] is True
+    # Hooks are on by default in Codex; the project must not switch them off.
+    assert codex.get("features", {}).get("hooks", True) is True
     codex_urls = {name: server.get("url") for name, server in codex["mcp_servers"].items()}
     claude_urls = {name: server.get("url") for name, server in claude["mcpServers"].items()}
     assert codex_urls == claude_urls

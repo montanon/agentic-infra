@@ -86,8 +86,14 @@ Run the tests for what you changed first (`uv run pytest tests/test_items.py -q`
 | Cursor, Copilot, Gemini, others | `AGENTS.md` | Point the tool at `.agents/skills` if it supports skills | CI enforces the same gates |
 
 Edit skills and rules only under `.agents/`. `tests/repo/test_agent_platforms.py` fails if an adapter
-stops pointing there. On Windows, clone with symlinks enabled (`git config --global core.symlinks true`,
-Developer Mode on) so `.claude/skills` and `.claude/rules` resolve.
+stops pointing there.
+
+- **Windows**: `make setup` runs `make link-agents`, which replaces the two `.claude/` links with
+  directory junctions when symlinks are unavailable (no admin rights needed).
+- **Codex**: `.codex/config.toml` and `.codex/hooks.json` load only once you trust the project, and
+  project hooks run only after you approve them with `/hooks` in the Codex CLI. Run `/skills` to
+  check that the skills in `.agents/skills` are listed.
+- **Claude Code**: run `/skills` to check the skills are listed.
 
 ## Time-boxed work (hackathons, spikes)
 
