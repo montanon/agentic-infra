@@ -38,6 +38,7 @@ Requires uv, Node 22, git and, for `make tla`, Docker (or Java 11+ with `TLA_DOC
 | Bring a PR to READY | `ship` | |
 | Model a risky protocol | `tla-spec` | |
 | Hand off a session | `handoff` | commented |
+| Add knowledge to the corpus | `corpus-ingest` | |
 
 The Linear MCP server is declared in `.mcp.json`; each person signs in with their own
 Linear account the first time Claude Code uses it. No token lives in the repo.
@@ -58,7 +59,17 @@ One knowledge skill, `corpus`, laid out like Anthropic's `claude-api` skill for 
 Only the skill's description sits in context; an agent opens the index, then the topic index, then
 the one file it needs. Every fact file states its sources, last-verified date and confidence.
 `scripts/checks/corpus_check.py` (in `make contracts`) fails on a missing header, a bad date, a dead
-link or a file that no index reaches. Subcommands: `/corpus kickoff`, `/corpus verify <topic>`, `/corpus stale`.
+link or a file that no index reaches. Subcommands: `/corpus kickoff`, `/corpus verify <topic>`, `/corpus stale`, `/corpus ingest <source>`.
+
+The `corpus-ingest` skill adds to it: find what exists, gather sources (official first), extract exact values
+and documented gaps, write in its own words with sources and confidence, consolidate conflicts, then check
+and open a PR. `scripts/corpus_tool.py` scaffolds topics and files and keeps the index tables in step:
+
+```bash
+uv run python -m scripts.corpus_tool new-topic judging "Judging" "Criteria and weights"
+uv run python -m scripts.corpus_tool new-file sponsors buk "Buk" "HR platform API" --source https://... --confidence official
+uv run python -m scripts.corpus_tool touch sponsors/payku.md --source https://...
+```
 
 ## How the guardrails work
 

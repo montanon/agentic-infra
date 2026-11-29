@@ -26,7 +26,8 @@ progressive disclosure: `SKILL.md` is the index, each topic folder (`hackathon/`
 has a `README.md` saying which file answers what, and `shared/live-sources.md` lists the official URLs.
 Read it before answering about the event or calling a sponsor API; never from memory. Each fact file
 states its sources, last-verified date and confidence (`official`, `second-hand`, `unverified`).
-When you learn something newer, update the file, its date and its sources.
+When you learn something newer, or the corpus cannot answer a question, use the `corpus-ingest` skill to
+pull the source and consolidate it (it scaffolds files with `scripts/corpus_tool.py`).
 
 ## Commands
 
