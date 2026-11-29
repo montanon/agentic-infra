@@ -67,8 +67,12 @@ When the request is a bare subcommand (`/corpus <subcommand>`), follow its actio
 | `kickoff` | At the opening talk: walk the checklist in `hackathon/rules-and-judging.md` with the user, record each answer with confidence `official` and the source "kickoff, 2026-12-05", and update `schedule.md` and `tracks.md` with anything announced. |
 | `verify <topic>` | Re-read every live source for the topic (`shared/live-sources.md`), update the files where the source changed, and set `Last verified` to today on each file you confirmed. Report what changed. |
 | `stale` | Run `uv run python scripts/checks/corpus_check.py --max-age-days 7` and list the files to re-verify. |
+| `ingest <source or topic>` | Load the `corpus-ingest` skill and follow it: pull the source, consolidate it into a new or existing file, update the indexes, check, open a PR. |
 
 ## Adding or updating
+
+For anything beyond a one-line fix, use the `corpus-ingest` skill; it scaffolds files with
+`scripts/corpus_tool.py` so headers and index rows are right.
 
 - When you learn something newer: update the fact, add its source, set today's date.
 - New file: put it in its topic folder with the four header lines and link it from that
