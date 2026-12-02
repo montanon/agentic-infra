@@ -23,11 +23,11 @@ What we do not know: how well each tool honours every field of the shared agent 
 the exact model ids Kiro accepts on each plan.
 
 ## Decision
-We will build M and L issues with the `swarm` skill. The main session plans on Opus with the
+We will build L issues with the `swarm` skill. The main session plans on Opus with the
 `swarm-planner` subagent, writes the acceptance tests first, and gives at most three Sonnet
 `swarm-worker`s disjoint files in separate worktrees; it integrates their branches itself and
 calls the neutral `swarm-reconciler` only on a conflict. Two read-only review lenses
-(`review-diff`, `review-codebase`) look at the result before a human. S issues stay with one
+(`review-diff`, `review-codebase`) look at the result before a human. S and M issues stay with one
 agent (`implement-issue`). One issue is still one branch and one PR, merged by a person (at
 the hackathon, its author, once `pr.sh ready` passes); agents never merge.
 

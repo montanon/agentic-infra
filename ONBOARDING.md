@@ -83,7 +83,7 @@ that the ids in `scripts/sync_agents.py` exist on your plan.
 ```
 idea ──shape-epic──▶ Linear project ──split-issues──▶ issues
 issue ──implement-issue──▶ branch + tests + code ──ship──▶ PR READY ──▶ a human merges
-issue M/L ──swarm──▶ planner (Opus) + 2-3 workers (Sonnet) + review lenses ──ship──▶ PR READY
+issue L ────swarm──▶ planner (Opus) + 2-3 workers (Sonnet) + review lenses ──ship──▶ PR READY
 bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id>-slug)
 ```
 
@@ -96,7 +96,7 @@ bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id
 - **Merging** is done by a person, never by an agent. At the hackathon the author merges their
   own PR once `pr.sh ready` prints `READY` (CI green, review lenses done); ask someone for a
   look when the change touches shared files or the demo path.
-- **Size decides the tool**: S issues with one agent (`implement-issue`), M/L with `swarm`.
+- **Size decides the tool**: S and M issues with one agent (`implement-issue`), L with `swarm`.
 - **Decisions** that are expensive to reverse get an ADR (`docs/adr/`, skill `adr`).
 - **Facts** about the event, sponsors or the SEIA come from the `corpus` skill; add new ones with
   `corpus-ingest`.
@@ -145,7 +145,7 @@ to **Sunday 13:00** (submission deadline).
 | Before Saturday | Everyone completes sections 1-6; one practice PR each |
 | Saturday 16:00-17:30 | Kickoff and track presentation: run `/corpus kickoff` to record the rules; shape the epic in Linear (`shape-epic`) |
 | Saturday 17:30-19:30 | Fix the shared decisions as ADRs; split into vertical-feature issues (`split-issues`); the contracts owner builds the walking skeleton and shared contracts while the others scout their features |
-| Saturday night | One feature per person; `swarm` on M/L issues; small PRs; merge as soon as `READY` |
+| Saturday night | One feature per person; `swarm` on L issues; small PRs; merge as soon as `READY` |
 | Sunday 10:00 | Feature freeze: only fixes and the demo path |
 | Sunday 12:30 | Submission ready; 13:00 deadline |
 | Sunday 13:45 | Live demo at the table: rehearse it once before |

@@ -30,7 +30,7 @@ description: Split a shaped Linear project (epic) into small, independently ship
    Files likely touched, size (S/M/L in agent time, as in the `swarm` skill), open questions.
    ```
 
-   Size decides how the issue is built: S with `implement-issue`, M or L with `swarm`.
+   Size decides how the issue is built: S and M with `implement-issue`, L with `swarm`.
 
 5. Split by vertical feature, one person per feature, so files stay disjoint. Shared
    contracts (API schema, data models, the walking skeleton's registration points) go in

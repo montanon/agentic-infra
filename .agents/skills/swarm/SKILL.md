@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: Build one Linear issue with a small agent swarm, with an Opus planner that decides and writes the acceptance tests, Sonnet workers in separate worktrees, two read-only review lenses and a neutral reconciler for merge conflicts, then hand over with `ship`. Use for M or L issues, or when asked to "use the swarm", "parallelise this issue" or "run workers". S issues use `implement-issue` instead.
+description: Build one Linear issue with a small agent swarm, with an Opus planner that decides and writes the acceptance tests, Sonnet workers in separate worktrees, two read-only review lenses and a neutral reconciler for merge conflicts, then hand over with `ship`. Use for L issues, or when asked to "use the swarm", "parallelise this issue" or "run workers". S and M issues use `implement-issue` instead.
 ---
 
 # Build an issue with a swarm
@@ -26,12 +26,13 @@ running their own small swarm on one issue. ADR 0009 records the decision.
 3. The acceptance tests come first, written by the planner and failing, before any worker
    starts. They are how "done" is decided.
 4. The planner decides; workers carry out. A worker that finds an ambiguity stops and reports.
-5. Size decides the swarm, measured in agent time (one Sonnet agent working alone):
-   - **S**: under ~20 minutes, at most ~3 files in one layer, nothing to split. One agent,
-     no swarm (`implement-issue`).
-   - **M**: ~20-60 minutes, or two layers or more (UI, API, DB) that split into 2 disjoint
-     sets of files. 2 workers.
-   - **L**: over ~60 minutes, 3 disjoint sets of files. 3 workers, or split the issue again.
+5. Size decides the swarm, measured in agent time (one Sonnet agent working alone). Only L
+   issues use it:
+   - **S**: under ~20 minutes, at most ~3 files in one layer. One agent (`implement-issue`).
+   - **M**: ~20-60 minutes, possibly across layers (UI, API, DB). One agent
+     (`implement-issue`).
+   - **L**: over ~60 minutes, with 2 or 3 disjoint sets of files. The swarm, 2-3 workers;
+     if it does not split into disjoint sets, split the issue instead.
 6. No central integrator: you integrate your own workers' branches; the reconciler only runs
    when a merge conflicts.
 7. Three attempts: a worker that hits the same error three times stops; you reassign or ask
@@ -48,7 +49,7 @@ running their own small swarm on one issue. ADR 0009 records the decision.
 1. **Load the issue** as in `implement-issue` (Linear `get_issue`, move to In Progress, assign).
    Create the integration branch `feat/<issue-id>-slug` from `origin/main`.
 2. **Plan.** Run `swarm-planner` with the issue text. Show the plan to the human (size,
-   decisions, tasks, shared files) and get a yes. If it is S, switch to `implement-issue`.
+   decisions, tasks, shared files) and get a yes. If it is S or M, switch to `implement-issue`.
 3. **Write the acceptance tests** from the plan, see them fail, commit them on the
    integration branch. Workers branch from this commit.
 4. **Run the workers** in parallel, one per task, each with: the task block from the plan,
@@ -59,7 +60,7 @@ running their own small swarm on one issue. ADR 0009 records the decision.
    On a conflict, run `swarm-reconciler` with both tasks and handoffs.
 7. **Verify yourself**: re-run the acceptance tests and `make check` after integrating. Do
    not rely on the handoffs' reported results.
-8. **Review (M/L)**: run `review-diff` and `review-codebase` in parallel on the integration
+8. **Review**: run `review-diff` and `review-codebase` in parallel on the integration
    branch. Keep findings that have a real failure scenario; send them to a worker; repeat
    at most twice.
 9. **Hand over** with `ship`: push, open the PR (`Fixes <issue-id>`), list decisions,

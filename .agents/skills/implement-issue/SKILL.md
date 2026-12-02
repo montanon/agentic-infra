@@ -11,7 +11,7 @@ description: Implement one Linear issue end-to-end, from branch to a pull reques
   (`list_comments`) and the parent project. Read the ADRs it names.
 - If the acceptance criteria are unclear, ask before writing code.
 - **Check the size** (S/M/L in agent time, rule 5 of the `swarm` skill): take it from the issue,
-  or estimate it if missing. M or L: stop here and follow the `swarm` skill instead. S: go on.
+  or estimate it if missing. L: stop here and follow the `swarm` skill instead. S or M: go on.
 - Move it to the team's in-progress state (`list_issue_statuses` for the name, then
   `save_issue` with `state`) and assign it to the person you work for.
 

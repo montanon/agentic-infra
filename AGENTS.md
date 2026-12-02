@@ -29,7 +29,7 @@ The repository is **public under MIT**: everything you commit is published.
 | Shape a rough idea into an epic | `shape-epic` | a project |
 | Split the epic into one-PR issues | `split-issues` | issues, ordered |
 | Implement one issue, test-first | `implement-issue` | In Progress → In Review |
-| Build an M/L issue with a planner, workers and review lenses | `swarm` | In Progress → In Review |
+| Build an L issue with a planner, workers and review lenses | `swarm` | In Progress → In Review |
 | Fix a bug, failing test first | `red-test-fix` | label `Bug` |
 | Record a decision that is expensive to reverse | `adr` | linked |
 | Model retries, duplicates or concurrency on money or state | `tla-spec` | linked |
@@ -148,7 +148,7 @@ confidence when you answer. When it is missing or stale, use `corpus-ingest`.
   stack it on that branch.
 - Hand-offs go in `docs/handoffs/` (skill `handoff`) and as a comment on the Linear issue.
 
-**Swarms on one issue** (skill `swarm`, ADR 0009). An M or L issue may be built by a planner
+**Swarms on one issue** (skill `swarm`, ADR 0009). An L issue is built by a planner
 (your session on Opus) and up to three workers (Sonnet), defined in `.agents/agents/`:
 - The planner decides and writes the failing acceptance tests first; workers carry out tasks
   with disjoint files and stop on ambiguity instead of deciding.
