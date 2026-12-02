@@ -11,4 +11,5 @@
 | [0006](0006-linear-as-work-tracker.md) | Track work in Linear: projects for epics, issues for tasks | Accepted |
 | [0007](0007-tla-for-protocols.md) | Model concurrency and retry protocols in TLA+, when they carry risk | Accepted |
 | [0008](0008-public-mit-repository.md) | Publish the repository under MIT, with no secrets in it | Accepted |
+| [0009](0009-multi-agent-roles-and-models.md) | Build issues with a planner, workers and review lenses, one model per role | Accepted |
 <!-- adr-index:end -->
