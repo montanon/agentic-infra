@@ -1,8 +1,9 @@
 """Every agent tool reaches the one copy of skills, rules and hooks in .agents/.
 
 Copies drift; adapters do not. Claude Code reads .claude/ (symlinks + settings.json), Codex reads
-AGENTS.md, .agents/skills and .codex/, and other tools read AGENTS.md. These tests fail when an
-adapter stops pointing at .agents/.
+AGENTS.md, .agents/skills and .codex/, Devin reads AGENTS.md, .agents/skills and .agents/agents,
+Kiro reads AGENTS.md, .kiro/skills (a link) and .kiro/agents (generated), and other tools read
+AGENTS.md. These tests fail when an adapter stops pointing at .agents/.
 """
 
 import json
@@ -16,10 +17,12 @@ ROOT = Path(__file__).resolve().parents[2]
 AGENTS = ROOT / ".agents"
 
 
-@pytest.mark.parametrize("name", ["skills", "rules"])
-def test_claude_dirs_are_symlinks_into_agents(name: str) -> None:
-    link = ROOT / ".claude" / name
-    assert link.is_symlink() or link.is_junction(), f".claude/{name} must link into .agents/: run `make link-agents`"
+@pytest.mark.parametrize(
+    ("tool", "name"), [(".claude", "skills"), (".claude", "rules"), (".claude", "agents"), (".kiro", "skills")]
+)
+def test_tool_dirs_are_symlinks_into_agents(tool: str, name: str) -> None:
+    link = ROOT / tool / name
+    assert link.is_symlink() or link.is_junction(), f"{tool}/{name} must link into .agents/: run `make link-agents`"
     assert link.resolve() == (AGENTS / name).resolve()
 
 
@@ -40,6 +43,7 @@ def test_claude_hooks_run_scripts_in_agents() -> None:
     scripts = _hook_scripts(settings["hooks"])
     assert sorted(set(scripts)) == [
         ".agents/hooks/bash_guard.py",
+        ".agents/hooks/field_guide.py",
         ".agents/hooks/ready_claim_gate.py",
         ".agents/hooks/ruff_on_edit.py",
     ]
@@ -55,19 +59,40 @@ def test_codex_hooks_run_the_same_guard_and_formatter() -> None:
     assert all((ROOT / s).is_file() for s in _hook_scripts(hooks))
 
 
-def test_codex_and_claude_declare_the_same_mcp_servers() -> None:
+def test_codex_kiro_and_claude_declare_the_same_mcp_servers() -> None:
     codex = tomllib.loads((ROOT / ".codex" / "config.toml").read_text(encoding="utf-8"))
     claude = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))
+    kiro = json.loads((ROOT / ".kiro" / "settings" / "mcp.json").read_text(encoding="utf-8"))
     # Hooks are on by default in Codex; the project must not switch them off.
     assert codex.get("features", {}).get("hooks", True) is True
     codex_urls = {name: server.get("url") for name, server in codex["mcp_servers"].items()}
     claude_urls = {name: server.get("url") for name, server in claude["mcpServers"].items()}
-    assert codex_urls == claude_urls
+    kiro_urls = {name: server.get("url") for name, server in kiro["mcpServers"].items()}
+    assert codex_urls == claude_urls == kiro_urls
 
 
 def test_no_agent_files_left_outside_agents() -> None:
     claude = ROOT / ".claude"
     stray = [
-        p.name for p in claude.iterdir() if p.name not in {"settings.json", "settings.local.json", "skills", "rules"}
+        p.name
+        for p in claude.iterdir()
+        if p.name not in {"settings.json", "settings.local.json", "skills", "rules", "agents"}
     ]
     assert stray == [], f"keep agent files in .agents/, not .claude/: {stray}"
+
+
+def test_agents_md_fits_in_what_devin_injects() -> None:
+    """Devin cloud injects only the first 16 KiB of AGENTS.md; the rest is read on demand."""
+    assert (ROOT / "AGENTS.md").stat().st_size < 16 * 1024
+
+
+def test_kiro_agents_are_generated_from_the_shared_ones() -> None:
+    from scripts import sync_agents
+
+    assert sync_agents.stale() == [], "run `make sync-agents`"
+
+
+def test_kiro_steering_includes_the_field_guide() -> None:
+    steering = (ROOT / ".kiro" / "steering" / "field-guide.md").read_text(encoding="utf-8")
+    assert steering.startswith("---\ninclusion: always\n---")
+    assert "#[[file:docs/field-guide/index.md]]" in steering
