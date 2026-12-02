@@ -28,14 +28,14 @@ We will build M and L issues with the `swarm` skill. The main session plans on O
 `swarm-worker`s disjoint files in separate worktrees; it integrates their branches itself and
 calls the neutral `swarm-reconciler` only on a conflict. Two read-only review lenses
 (`review-diff`, `review-codebase`) look at the result before a human. S issues stay with one
-agent (`implement-issue`). One issue is still one branch and one PR, merged by a person who
-did not write it.
+agent (`implement-issue`). One issue is still one branch and one PR, merged by a person (at
+the hackathon, its author, once `pr.sh ready` passes); agents never merge.
 
 The agent definitions live once in `.agents/agents/`, with a `model` alias (`opus`,
 `sonnet`, `haiku`). Claude Code reads them through the `.claude/agents` link, Devin CLI reads
 `.agents/agents/` directly, and Kiro gets generated copies in `.kiro/agents/` with its own
 model ids (`make sync-agents`). The shared memory is `docs/field-guide/index.md`, injected at
-session start and edited only through reviewed PRs.
+session start and changed only through PRs a person merges.
 
 ## Alternatives considered
 - **An orchestrator script on the Claude Agent SDK**: more control and cost metrics, but it

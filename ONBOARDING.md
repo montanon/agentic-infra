@@ -93,10 +93,9 @@ bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id
 - **PR body** starts with `Fixes ASI-42` and follows the template.
 - **Ready** means `bash .agents/scripts/pr.sh ready <PR>` prints `READY #<PR>`: open, current with
   `main`, every check green, every review thread resolved.
-- **Merging** is done by a person, never by an agent, and never by the PR's author.
-- **Review before you take**: when you finish a PR, before taking your next issue, review and
-  merge the oldest ready PR of someone else (Linear, column In Review). If yours waits more
-  than 45 minutes, comment on its issue mentioning the others.
+- **Merging** is done by a person, never by an agent. At the hackathon the author merges their
+  own PR once `pr.sh ready` prints `READY` (CI green, review lenses done); ask someone for a
+  look when the change touches shared files or the demo path.
 - **Size decides the tool**: S issues with one agent (`implement-issue`), M/L with `swarm`.
 - **Decisions** that are expensive to reverse get an ADR (`docs/adr/`, skill `adr`).
 - **Facts** about the event, sponsors or the SEIA come from the `corpus` skill; add new ones with
@@ -146,12 +145,12 @@ to **Sunday 13:00** (submission deadline).
 | Before Saturday | Everyone completes sections 1-6; one practice PR each |
 | Saturday 16:00-17:30 | Kickoff and track presentation: run `/corpus kickoff` to record the rules; shape the epic in Linear (`shape-epic`) |
 | Saturday 17:30-19:30 | Fix the shared decisions as ADRs; split into vertical-feature issues (`split-issues`); the contracts owner builds the walking skeleton and shared contracts while the others scout their features |
-| Saturday night | One feature per person; `swarm` on M/L issues; small PRs; review before you take |
+| Saturday night | One feature per person; `swarm` on M/L issues; small PRs; merge as soon as `READY` |
 | Sunday 10:00 | Feature freeze: only fixes and the demo path |
 | Sunday 12:30 | Submission ready; 13:00 deadline |
 | Sunday 13:45 | Live demo at the table: rehearse it once before |
 
 Roles: each person **plans** their own feature (their agent session is the swarm's planner);
 one **contracts owner** builds the walking skeleton and the shared API schema and models
-first; merging rotates through "review before you take"; one **demo owner** keeps the demo
+first; each person merges their own PRs once `READY`; one **demo owner** keeps the demo
 path working from Saturday night on.

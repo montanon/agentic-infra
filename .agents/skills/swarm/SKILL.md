@@ -59,8 +59,8 @@ running their own small swarm on one issue. ADR 0009 records the decision.
    at most twice.
 9. **Hand over** with `ship`: push, open the PR (`Fixes <issue-id>`), list decisions,
    remaining review findings and field-guide additions in the body, run
-   `bash .agents/scripts/pr.sh ready N`, move the issue to In Review. A different person
-   reviews and merges.
+   `bash .agents/scripts/pr.sh ready N`, move the issue to In Review. A person merges once it
+   prints `READY`; agents never merge.
 
 ## Per platform
 
