@@ -27,7 +27,7 @@ description: Split a shaped Linear project (epic) into small, independently ship
    Files other issues also touch (router registration, models, generated API types,
    migrations). Empty for a pure vertical slice.
    ## Notes
-   Files likely touched, size (S/M/L), open questions.
+   Files likely touched, size (S/M/L in agent time, as in the `swarm` skill), open questions.
    ```
 
    Size decides how the issue is built: S with `implement-issue`, M or L with `swarm`.

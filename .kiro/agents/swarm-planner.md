@@ -22,7 +22,8 @@ what (ADR 0003). If a decision is expensive to reverse and no ADR covers it, lis
 
 Return exactly these sections:
 
-1. **Size**: S, M or L. S means one area and under an hour: then return a single task.
+1. **Size**: S, M or L, in agent time, as defined in `.agents/skills/swarm/SKILL.md` (rule 5).
+   S (under ~20 agent-minutes, one layer, nothing to split): return a single task.
 2. **Decisions**: each decision you made, one line each, with the ADR it follows if any.
    Two tasks must never answer the same design question; if they would, answer it here.
 3. **Acceptance tests**: the test files and test names to write before any worker starts,

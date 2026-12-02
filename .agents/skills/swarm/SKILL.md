@@ -26,7 +26,12 @@ running their own small swarm on one issue. ADR 0009 records the decision.
 3. The acceptance tests come first, written by the planner and failing, before any worker
    starts. They are how "done" is decided.
 4. The planner decides; workers carry out. A worker that finds an ambiguity stops and reports.
-5. Size S: one agent, no swarm (`implement-issue`). Size M/L: 2 workers by default, 3 at most.
+5. Size decides the swarm, measured in agent time (one Sonnet agent working alone):
+   - **S**: under ~20 minutes, at most ~3 files in one layer, nothing to split. One agent,
+     no swarm (`implement-issue`).
+   - **M**: ~20-60 minutes, or two layers or more (UI, API, DB) that split into 2 disjoint
+     sets of files. 2 workers.
+   - **L**: over ~60 minutes, 3 disjoint sets of files. 3 workers, or split the issue again.
 6. No central integrator: you integrate your own workers' branches; the reconciler only runs
    when a merge conflicts.
 7. Three attempts: a worker that hits the same error three times stops; you reassign or ask
