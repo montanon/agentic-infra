@@ -277,6 +277,7 @@ def test_settings_wire_both_hooks_and_ask_for_merges() -> None:
     post = json.dumps(settings["hooks"]["PostToolUse"])
     assert ".agents/hooks/bash_guard.py" in pre
     assert ".agents/hooks/ruff_on_edit.py" in post
+    assert ".agents/hooks/field_guide.py" in json.dumps(settings["hooks"]["SessionStart"])
     ask = settings["permissions"]["ask"]
     assert "Bash(gh pr merge *)" in ask
     assert "Bash(gh api */merge*)" in ask

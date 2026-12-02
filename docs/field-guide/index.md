@@ -1,0 +1,28 @@
+# Field guide
+
+Short, hard-won notes every agent reads at session start (Claude Code and Devin CLI through a
+`SessionStart` hook, Kiro through `.kiro/steering/`, others through `AGENTS.md` §1). At most
+60 lines, checked by `scripts/checks/field_guide_check.py`. Agents propose entries in their
+handoff; a human approves them in a PR. One line each: the trap, then what to do.
+
+## Generated files
+- `web/openapi.json` and `web/src/api/schema.gen.ts` conflict on almost every parallel merge:
+  never resolve them by hand; take either side, then `make gen-api` and commit.
+- Two PRs that each add an Alembic migration leave two heads: the second to merge
+  regenerates its migration on top of `main` (`make migration m="..."`), then `make check-migrations`.
+
+## Running things
+- `ModuleNotFoundError: No module named 'app'` from a script: run it as a module,
+  `uv run python -m scripts.<name>`.
+- A new worktree has no `.env` and no `node_modules`: Claude Code copies what
+  `.worktreeinclude` lists; otherwise `cp ../<main checkout>/.env .` and `cd web && npm ci`.
+- Inside a worktree, `HEAD` is that worktree's checkout: resolve refs to SHAs before entering it.
+
+## Swarm
+- Workers branch from the commit that holds the failing acceptance tests, not from `main`.
+- A file over 400 lines fails `scripts/checks/megafile_check.py`: split it into modules
+  instead of adding it to the allowlist.
+- Cite decisions as `ADR-NNNN` in code comments; `scripts/checks/decision_refs_check.py`
+  fails when the ADR is missing or superseded, so the next person sees the change.
+
+More known issues: `.agents/skills/corpus/stack/pitfalls.md`.
