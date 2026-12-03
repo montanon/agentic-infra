@@ -9,7 +9,7 @@ handoff; a human approves them in a PR. One line each: the trap, then what to do
 - `web/openapi.json` and `web/src/api/schema.gen.ts` conflict on almost every parallel merge:
   never resolve them by hand; take either side, then `make gen-api` and commit.
 - Two PRs that each add an Alembic migration leave two heads: the second to merge
-  regenerates its migration on top of `main` (`make migration m="..."`), then `make check-migrations`.
+  regenerates its migration on top of `dev` (`make migration m="..."`), then `make check-migrations`.
 
 ## Running things
 - `ModuleNotFoundError: No module named 'app'` from a script: run it as a module,

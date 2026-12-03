@@ -14,7 +14,7 @@ The repository is **public under MIT**: everything you commit is published.
 1. Read the Linear issue you are working on (Linear MCP `get_issue`, plus `list_comments`). No
    issue, no code: shape or split first (section 2).
 2. `git status` and `git log --oneline -5`: know which branch you are on and what is unpushed.
-   Never start work on `main`.
+   Never start work on `main` or `dev`: branch from `origin/dev` (ADR-0011).
 3. `git config core.hooksPath` must print `.githooks`. If it prints nothing, run `make setup`.
 4. Read the newest file in `docs/handoffs/` if the work continues someone else's.
 5. If the task touches the hackathon, a sponsor API, the SEIA, or a dependency version, open
@@ -68,7 +68,7 @@ Run the tests for what you changed first (`uv run pytest tests/test_items.py -q`
 
 | # | Rule | Enforced by |
 |---|---|---|
-| 1 | **Never merge, never push to `main`, never force-push a shared branch.** A human merges | `.agents/hooks/bash_guard.py`; merge commands need approval in `.claude/settings.json` |
+| 1 | **Never merge, never push to `main` or `dev`, never force-push a shared branch.** Work lands in `dev`; a person releases it with a `dev → main` PR (ADR-0011) | `.agents/hooks/bash_guard.py`; merge commands need approval in `.claude/settings.json` |
 | 2 | **"Ready" means `pr.sh ready N` printed `READY #N` in this turn.** Otherwise say what is still open | `.agents/hooks/ready_claim_gate.py` |
 | 3 | **Red first for every bug fix**: the reproducing test fails before the fix (ADR 0005). Branch `fix/<issue-id>-slug` or label the PR `bug` | CI job `red-first` |
 | 4 | **No secrets, customer data or internal URLs in the repository.** Config comes from `.env` (git-ignored; template `.env.sample`). Never read or print `.env` | CI job `gitleaks`; `.claude/settings.json` denies reading `.env` |
@@ -145,7 +145,7 @@ confidence when you answer. When it is missing or stale, use `corpus-ingest`.
   assigning it before you start; do not pick an issue someone else has in progress.
 - **Never commit to another agent's branch** unless its owner hands it over in Linear.
 - Use separate working copies for parallel agents
-  (`git worktree add ../wt-<issue> -b <branch> origin/main`).
+  (`git worktree add ../wt-<issue> -b <branch> origin/dev`).
 - Keep PRs small and merge order explicit: if a PR depends on another, say so in its body and
   stack it on that branch.
 - Hand-offs go in `docs/handoffs/` (skill `handoff`) and as a comment on the Linear issue.
