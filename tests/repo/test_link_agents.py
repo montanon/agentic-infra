@@ -26,6 +26,8 @@ def test_creates_links_and_is_idempotent(repo: Path) -> None:
     assert all(_resolves(repo, n) for n in link_agents.LINKS)
     assert (repo / ".claude" / "skills").readlink() == Path("../.agents/skills")
     assert link_agents.ensure_link(repo, "skills") == ".claude/skills: ok"
+    assert (repo / ".kiro" / "skills" / "marker.md").read_text() == "skills"
+    assert link_agents.ensure_link(repo, "skills", tool=".kiro") == ".kiro/skills: ok"
 
 
 def test_replaces_a_symlink_checked_out_as_a_text_file(repo: Path) -> None:

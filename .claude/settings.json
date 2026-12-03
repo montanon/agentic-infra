@@ -5,7 +5,9 @@
       "Bash(gh * pr merge *)",
       "Bash(gh api */merge*)",
       "Bash(gh api *mergePullRequest*)",
-      "Bash(gh api *enablePullRequestAutoMerge*)"
+      "Bash(gh api *enablePullRequestAutoMerge*)",
+      "Bash(gh stack merge*)",
+      "Bash(gh * stack merge *)"
     ],
     "deny": [
       "Read(./.env)",
@@ -16,6 +18,17 @@
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.agents/hooks/field_guide.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",

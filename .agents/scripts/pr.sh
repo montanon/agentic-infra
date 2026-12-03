@@ -6,6 +6,10 @@
 #   pr.sh threads PR                         unresolved review threads: id, path:line, author, first lines
 #   pr.sh reply-resolve PR THREAD_ID "reply" reply on the thread, then resolve it
 #   pr.sh ready PR                           the hand-over gate: open, no conflicts, behind=0, every check green, 0 unresolved
+#   pr.sh ready-stack TOP                    the gate on every layer of the stack under TOP, down to the default branch
+#
+# Stacked PRs (ADR-0010) are never synced here: a merge commit breaks a stack's linear history.
+# `sync` skips them; bring a stack up to date with `gh stack sync` or `gh stack rebase`.
 #
 # Optional: PR_SH_IGNORE_CHECKS="Name A,Name B" lists checks that never gate a hand-over
 # (a preview deploy, for example). Nothing is ignored by default.
@@ -15,10 +19,26 @@ REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 OWNER="${REPO%/*}"
 NAME="${REPO#*/}"
 IGNORE_CHECKS="${PR_SH_IGNORE_CHECKS:-}"
+DEFAULT_BRANCH="$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)"
 
 die() { echo "error: $*" >&2; exit 2; }
 
 pr_field() { gh pr view "$1" --json "$2" --jq ".$2"; }
+
+# The open PR whose base is branch $1 (the layer above it in a stack), or nothing.
+pr_above() {
+  gh pr list --state open --limit 200 --json number,baseRefName |
+    jq -r --arg b "$1" '[.[] | select(.baseRefName == $b)][0].number // empty'
+}
+
+# A PR is in a stack when it does not target the default branch, or another open PR targets it.
+in_stack() {
+  local pr="$1" base head
+  base="$(pr_field "$pr" baseRefName)"
+  [ "$base" != "$DEFAULT_BRANCH" ] && return 0
+  head="$(pr_field "$pr" headRefName)"
+  [ -n "$(pr_above "$head")" ]
+}
 
 cmd_behind() {
   local pr="${1:-}" base head
@@ -72,10 +92,12 @@ failing_checks() {
 }
 
 cmd_ready() {
-  local pr="${1:?PR number}" state mergeable behind open failing ok=0
+  local pr="${1:?PR number}" state mergeable base behind open failing ok=0
   state="$(pr_field "$pr" state)"
   mergeable="$(pr_field "$pr" mergeable)"
   echo "state: $state"; [ "$state" = OPEN ] || ok=1
+  base="$(pr_field "$pr" baseRefName)"
+  [ "$base" = "$DEFAULT_BRANCH" ] || echo "stack: on $base (sync with gh stack sync, not pr.sh sync)"
   echo "conflicts: $([ "$mergeable" = CONFLICTING ] && echo yes || echo no)"; [ "$mergeable" != CONFLICTING ] || ok=1
   behind="$(cmd_behind "$pr")"
   open="$(threads_json "$pr" | jq '[.[] | select(.isResolved | not)] | length')"
@@ -100,6 +122,7 @@ cmd_sync() {
   fi
   while read -r n base; do
     [ -n "$n" ] || continue
+    if in_stack "$n"; then echo "#$n stacked: run gh stack sync"; continue; fi
     behind="$(cmd_behind "$n")"
     if [ "$behind" = 0 ]; then echo "#$n current with $base"; continue; fi
     if gh pr update-branch "$n" >/dev/null 2>&1; then
@@ -112,12 +135,30 @@ cmd_sync() {
   echo "note: local checkouts of updated branches must 'git pull' before their next push"
 }
 
+# The gate on every layer, from TOP down to the layer that targets the default branch.
+# Each layer prints its own READY line; the stack passes only if every layer does.
+cmd_ready_stack() {
+  local pr="${1:?top PR number}" base ok=0 layers=0
+  while [ -n "$pr" ] && [ "$layers" -lt 20 ]; do
+    layers=$((layers + 1))
+    echo "== layer #$pr"
+    cmd_ready "$pr" || ok=1
+    base="$(pr_field "$pr" baseRefName)"
+    [ "$base" = "$DEFAULT_BRANCH" ] && break
+    pr="$(gh pr list --state open --head "$base" --json number --jq '.[0].number // empty')"
+    [ -n "$pr" ] || { echo "no open PR for branch $base: the stack is broken below"; ok=1; }
+  done
+  echo "stack: $layers layer(s), $([ "$ok" = 0 ] && echo "all ready" || echo "not ready")"
+  return "$ok"
+}
+
 sub="${1:-}"; shift || true
 case "$sub" in
   behind)        cmd_behind "$@" ;;
   threads)       cmd_threads "$@" ;;
   reply-resolve) cmd_reply_resolve "$@" ;;
   ready)         cmd_ready "$@" ;;
+  ready-stack)   cmd_ready_stack "$@" ;;
   sync)          cmd_sync "$@" ;;
-  *) sed -n '2,11p' "$0"; die "unknown subcommand '${sub}'" ;;
+  *) sed -n '2,16p' "$0"; die "unknown subcommand '${sub}'" ;;
 esac
