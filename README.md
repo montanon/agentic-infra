@@ -18,7 +18,7 @@ make dev-web      # http://localhost:5173
 make check        # every gate CI runs
 ```
 
-Requires git, uv, Node 22, the GitHub CLI, jq and the `gh-stack` extension
+Requires git, uv, Node 22, the GitHub CLI 2.90+, jq and the `gh-stack` extension
 (`gh extension install github/gh-stack`); Docker or Java 11+ for `make tla`.
 
 ## Swarm stacks
@@ -27,8 +27,8 @@ L issues are built by the `swarm` skill and delivered as a stack of PRs, one per
 ([ADR 0010](docs/adr/0010-swarm-delivers-a-stack.md),
 [how stacks behave](.agents/skills/corpus/stack/gh-stack.md)).
 
-**Setup:** merge this flow into `main`, check that stacked PRs are enabled on GitHub, then on
-each machine install `gh-stack`, use Node 22 and sign in to Linear with `/mcp`.
+**Setup:** nothing to enable on GitHub. On each machine: `gh` 2.90+, the `gh-stack` extension,
+Node 22 (also in non-interactive shells, which agents use), and Linear signed in with `/mcp`.
 
 **Each L issue:**
 1. Ask your agent to build it with the swarm, and approve the planner's plan.

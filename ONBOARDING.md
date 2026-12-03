@@ -18,9 +18,9 @@ From nothing to your first merged pull request, in about 30 minutes. Agents: rea
 | git | any recent | `git --version` |
 | uv | recent | `uv --version` ([install](https://docs.astral.sh/uv/getting-started/installation/)) |
 | Node.js | 22 (see `web/.node-version`) | `node --version` |
-| GitHub CLI | recent, signed in | `gh auth status` |
+| GitHub CLI | 2.90+, signed in (Ubuntu's package is older: use GitHub's apt repository) | `gh --version`, `gh auth status` |
 | jq | any | `jq --version` (used by `.agents/scripts/pr.sh`) |
-| gh-stack | latest; Git 2.36+ | `gh extension install github/gh-stack`, then `gh stack --help` (the swarm ships stacks) |
+| gh-stack | latest; needs `gh` 2.90+ and Git 2.36+ | `gh extension install github/gh-stack`, then `gh stack --help` (the swarm ships stacks) |
 | make, bash | any | `make --version` |
 | Docker | optional, for `make tla` | `docker info` |
 

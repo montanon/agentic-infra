@@ -1,5 +1,5 @@
 # Stacked pull requests and gh stack
-- Sources: https://docs.github.com/en/pull-requests/get-started/about-stacked-prs , https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/managing-stacked-pull-requests , https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-stacked-pull-requests , https://docs.github.com/en/pull-requests/reference/stacked-prs-cli-commands , https://github.blog/changelog/2026-07-30-stacked-pull-requests-are-now-in-public-preview/ , https://github.blog/changelog/2026-10-06-stacked-pull-requests-generally-available/
+- Sources: https://docs.github.com/en/pull-requests/get-started/about-stacked-prs , https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/managing-stacked-pull-requests , https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-stacked-pull-requests , https://docs.github.com/en/pull-requests/reference/stacked-prs-cli-commands , https://github.blog/changelog/2026-07-30-stacked-pull-requests-are-now-in-public-preview/ , https://github.blog/changelog/2026-10-06-stacked-pull-requests-generally-available/ , https://docs.github.com/en/pull-requests/get-started/stacked-prs-quickstart , https://docs.github.com/en/pull-requests/tutorials/roll-out-stacked-prs
 - Last verified: 2026-12-03
 - Confidence: official
 
@@ -14,9 +14,13 @@ Why it matters here: a swarm issue ships as a stack, one layer per worker task (
 - **Server-side rebases ("Rebase stack" on the web) are not signed.** If signed commits are
   required, rebase locally (`gh stack rebase`, then `gh stack push`).
 - **Same repository only**: cross-fork stacks are not supported. Not in GitHub Desktop.
-- **`gh stack init [branches...]`** adopts existing branches and creates missing ones, but the
-  docs do not say the arguments are bottom to top. `gh stack link` does ("in stack order, from
-  bottom to top"): use `link` to turn branches built with plain git into a stack.
+- **`gh` 2.90.0 or later** is needed for `gh-stack` (quickstart). The Ubuntu package ships an
+  older `gh` (2.45 on 24.04): install from GitHub's own apt repository.
+- **Nothing to enable.** Stacked PRs "require no setup or enablement" (rollout guide): existing
+  rulesets, branch protection and CI apply to every layer, against the stack's base branch.
+- **Both `gh stack init b1 b2 b3` and `gh stack link b1 b2 b3`** take branches bottom to top
+  (`--help` of gh-stack v0.3.0, 2026-12-03). The swarm uses `link`: it pushes, creates the
+  missing PRs with the right bases and leaves local tracking alone.
 - **Merging through the REST API** needs the asynchronous merge API; it is the only merge API
   that supports stacks (changelog 2026-10-01).
 
@@ -36,7 +40,9 @@ Why it matters here: a swarm issue ships as a stack, one layer per worker task (
 
 ## The CLI (`gh extension install github/gh-stack`)
 
-Requires `gh` 2.0 or later and Git 2.36 or later; uses `gh`'s login. Supports worktrees since GA.
+Requires `gh` 2.90.0 or later (quickstart; the CLI reference's older "2.0" is out of date) and
+Git 2.36 or later (CLI reference; the quickstart says 2.20, so the stricter one is used here).
+Uses `gh`'s login. Supports worktrees since GA.
 
 | Command | Does | Non-interactive use |
 |---|---|---|
