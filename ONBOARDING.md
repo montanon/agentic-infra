@@ -71,8 +71,8 @@ server declared in `.codex/config.toml`.
 **Devin.** It reads `AGENTS.md`, the skills in `.agents/skills/` and, in the CLI, the
 subagents in `.agents/agents/`, the hooks in `.claude/settings.json` and `.devin/hooks.v1.json`,
 and the MCP server in `.mcp.json` (`devin mcp login linear` to sign in). Devin keeps Claude's
-`Bash` matcher, which never matches its shell tool `exec`, so the push and merge guard is wired
-again in `.devin/hooks.v1.json`. Check with `devin doctor` and `/hooks`. Its subagents share your
+matchers (`Bash`, `Edit|Write`), which never match its tools `exec`, `edit` and `write`, so the
+push and merge guard and the ruff formatter are wired again in `.devin/hooks.v1.json`. Check with `devin doctor` and `/hooks`. Its subagents share your
 checkout: the `swarm` skill gives each worker its own worktree. Devin Review follows `REVIEW.md`.
 
 **Kiro.** It reads `AGENTS.md` and `.kiro/` in the repository: the skills (a link to
