@@ -35,6 +35,7 @@ The repository is **public under MIT**: everything you commit is published.
 | Model retries, duplicates or concurrency on money or state | `tla-spec` | linked |
 | Review a pull request | `review-pr` | |
 | Bring a PR to the hand-over gate | `ship` | In Review |
+| Research how others solve a task before doing it, with sources | `research-first` | brief commented |
 | Look up the event, sponsors, SEIA or stack | `corpus` | |
 | Add or correct knowledge in the corpus | `corpus-ingest` | |
 | End a session | `handoff` | commented |

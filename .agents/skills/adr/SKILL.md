@@ -17,6 +17,8 @@ naming, formatting or anything a linter decides.
 2. Copy [the template](../../../docs/adr/template.md) to `docs/adr/NNNN-kebab-title.md`.
 3. Fill it: context as facts with links, the decision in "we will" form, at least two real
    alternatives with why not, and consequences, including **which check enforces it**.
+   When the facts or the alternatives are not already known, run `research-first` (deep
+   level) first; its brief becomes the Context and Alternatives sections.
 4. Status `Proposed` while discussed; `Accepted` once the team agrees.
 5. Regenerate the index: `make adr-index`. CI fails if it is stale.
 6. If it replaces an earlier ADR: set the old one's Status line to `Superseded by NNNN`
