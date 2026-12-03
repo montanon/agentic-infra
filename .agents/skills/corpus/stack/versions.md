@@ -1,6 +1,6 @@
 # Versions and pins
-- Sources: `pyproject.toml`, `uv.lock`, `web/package.json`, `web/package-lock.json` in this repository; npm peer-dependency errors observed while installing (2026-11-29)
-- Last verified: 2026-11-29
+- Sources: `pyproject.toml`, `uv.lock`, `web/package.json`, `web/package-lock.json` in this repository; npm peer-dependency errors observed while installing (2026-11-29), https://docs.github.com/en/pull-requests/reference/stacked-prs-cli-commands
+- Last verified: 2026-12-03
 - Confidence: official
 
 | Tool | Version | Pinned? | Why |
@@ -14,6 +14,7 @@
 | Vite / Vitest | 8 / 5 | lock only | — |
 | openapi-typescript / openapi-fetch | 7 / 0.17 | lock only | Generator and typed client must stay compatible: upgrade together |
 | TLA+ tools | v1.7.4, sha256-pinned in `scripts/checks/tla_check.sh` | **yes** | Latest stable; v1.8.0 is a pre-release |
+| gh-stack (`gh` extension) | latest; needs `gh` ≥ 2.0 and Git ≥ 2.36 | no | Builds the swarm's stacks (ADR-0010); see [gh-stack.md](gh-stack.md) |
 | gitleaks (CI) | 8.30.1, checksum-verified | **yes** | Reproducible secret scanning |
 
 Upgrading: change one tool at a time, run `make check`, and record the reason in this table.
