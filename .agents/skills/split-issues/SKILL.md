@@ -20,16 +20,27 @@ description: Split a shaped Linear project (epic) into small, independently ship
    One line linking to the project goal.
    ## Acceptance
    - [ ] Checkable statements. For a bug: the reproduction steps and the expected result.
+   ## Decisions
+   ADRs this issue follows (`ADR-0003`), and design questions it answers. Two issues never
+   answer the same question: settle it here, in one issue, or in an ADR first.
+   ## Shared files
+   Files other issues also touch (router registration, models, generated API types,
+   migrations). Empty for a pure vertical slice.
    ## Notes
-   Files likely touched, ADRs that apply, open questions.
+   Files likely touched, size (S/M/L in agent time, as in the `swarm` skill), open questions.
    ```
 
-5. Mark order with `blocks`/`blocked by` relations and dependencies in the description
+   Size decides how the issue is built: S and M with `implement-issue`, L with `swarm`.
+
+5. Split by vertical feature, one person per feature, so files stay disjoint. Shared
+   contracts (API schema, data models, the walking skeleton's registration points) go in
+   one early issue with a single owner; feature issues are `blocked by` it.
+6. Mark order with `blocks`/`blocked by` relations and dependencies in the description
    only when there is a real one. Parallel work is the point when several agents build at once.
-6. Show the list (title, one-line why, size S/M/L, dependencies) and get a yes.
-7. Before creating, `list_issues` with each title's keywords to avoid duplicates. Then
+7. Show the list (title, one-line why, size S/M/L, dependencies) and get a yes.
+8. Before creating, `list_issues` with each title's keywords to avoid duplicates. Then
    `save_issue` for each (team, project, title, description, labels such as `bug`/`feature`).
-8. Reply with the issue identifiers in build order.
+9. Reply with the issue identifiers in build order.
 
 ## Rules
 

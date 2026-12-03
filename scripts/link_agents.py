@@ -1,6 +1,7 @@
 """(Re)create the Claude Code adapter links into .agents/ on any OS.
 
-``.claude/skills`` and ``.claude/rules`` point at ``.agents/skills`` and ``.agents/rules`` so every
+``.claude/skills``, ``.claude/rules`` and ``.claude/agents`` point at the same folders in ``.agents/``,
+and ``.kiro/skills`` at ``.agents/skills`` (Kiro's IDE reads skills only there), so every
 agent tool shares one copy. Git stores them as symlinks. On Windows without symlink support
 (``core.symlinks=false`` or no Developer Mode), git checks them out as small text files holding
 the target path; this script replaces those with **directory junctions**, which need no special
@@ -17,7 +18,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LINKS = ("skills", "rules")
+LINKS = ("skills", "rules", "agents")
+KIRO_LINKS = ("skills",)
 
 
 class LinkError(Exception):
@@ -51,14 +53,14 @@ def _clear(link: Path, expected: str) -> None:
         link.rmdir()
 
 
-def ensure_link(root: Path, name: str, *, windows: bool | None = None) -> str:
-    """Make ``root/.claude/<name>`` point at ``root/.agents/<name>``. Returns what was done."""
+def ensure_link(root: Path, name: str, *, windows: bool | None = None, tool: str = ".claude") -> str:
+    """Make ``root/<tool>/<name>`` point at ``root/.agents/<name>``. Returns what was done."""
     windows = os.name == "nt" if windows is None else windows
-    link, target = root / ".claude" / name, root / ".agents" / name
+    link, target = root / tool / name, root / ".agents" / name
     if not target.is_dir():
         raise LinkError(f"{target} does not exist")
     if _points_to(link, target):
-        return f".claude/{name}: ok"
+        return f"{tool}/{name}: ok"
     expected = f"../.agents/{name}"
     _clear(link, expected)
     link.parent.mkdir(exist_ok=True)
@@ -66,19 +68,21 @@ def ensure_link(root: Path, name: str, *, windows: bool | None = None) -> str:
         link.symlink_to(expected, target_is_directory=True)
     except OSError as exc:
         if not windows:
-            raise LinkError(f"cannot create the symlink .claude/{name}: {exc}") from exc
+            raise LinkError(f"cannot create the symlink {tool}/{name}: {exc}") from exc
         _junction(link, target)
         subprocess.run(
-            ["git", "update-index", "--skip-worktree", f".claude/{name}"], cwd=root, check=False, capture_output=True
+            ["git", "update-index", "--skip-worktree", f"{tool}/{name}"], cwd=root, check=False, capture_output=True
         )
-        return f".claude/{name}: junction created (symlinks unavailable)"
-    return f".claude/{name}: symlink created"
+        return f"{tool}/{name}: junction created (symlinks unavailable)"
+    return f"{tool}/{name}: symlink created"
 
 
 def main(root: Path = ROOT) -> int:
     try:
         for name in LINKS:
             print(f"link-agents: {ensure_link(root, name)}")
+        for name in KIRO_LINKS:
+            print(f"link-agents: {ensure_link(root, name, tool='.kiro')}")
     except LinkError as exc:
         print(f"link-agents: {exc}")
         return 1

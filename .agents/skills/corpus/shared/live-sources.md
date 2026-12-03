@@ -65,3 +65,4 @@ The rules and judging criteria are announced at the kickoff (Saturday from 16:00
 | openapi-typescript / openapi-fetch | https://openapi-ts.dev |
 | Vitest | https://vitest.dev |
 | TLA+ tools releases | https://github.com/tlaplus/tlaplus/releases |
+| Stacked PRs, gh stack | https://docs.github.com/en/pull-requests/get-started/about-stacked-prs , https://docs.github.com/en/pull-requests/reference/stacked-prs-cli-commands |
