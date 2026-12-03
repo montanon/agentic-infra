@@ -105,8 +105,13 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
   `isolation: "worktree"`, several in one message so they run in parallel. Subagents cannot
   start subagents, so your session dispatches everyone. `.worktreeinclude` copies the
   git-ignored files a worktree needs.
-- **Devin CLI.** The same files are read from `.agents/agents/`. Start the workers as
-  background subagents so they run in parallel; each still uses its own branch.
+- **Devin CLI.** The same files are read from `.agents/agents/`. Devin subagents share your
+  checkout (no worktree of their own), so create one per worker before starting it:
+  `git worktree add ../wt-<issue>-<task> swarm/<issue>-<task>-tests`, then
+  `cp .env ../wt-<issue>-<task>/ && (cd ../wt-<issue>-<task>/web && npm ci)`. Give each worker
+  its worktree path and tell it to `cd` there first and work only inside it. Start them as
+  background subagents so they run in parallel. Remove the worktrees after step 6
+  (`git worktree remove ../wt-<issue>-<task>`).
 - **Kiro.** Use the generated agents in `.kiro/agents/` (`make sync-agents`) with the
   `subagent` tool; they run in parallel. Kiro's model ids are mapped in
   `scripts/sync_agents.py`.
