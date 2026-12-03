@@ -34,10 +34,14 @@ export function ItemList({ load, save }: Props) {
 
   function handleChange(item: Item, nextDone: boolean) {
     if (state.kind !== "ready") return;
-    // Optimistically update
-    setState({
-      kind: "ready",
-      items: state.items.map((i) => (i.id === item.id ? { ...i, done: nextDone } : i)),
+    // Optimistically update. Use a functional update so two quick toggles do not each
+    // overwrite the other from the same stale snapshot.
+    setState((prev) => {
+      if (prev.kind !== "ready") return prev;
+      return {
+        kind: "ready",
+        items: prev.items.map((i) => (i.id === item.id ? { ...i, done: nextDone } : i)),
+      };
     });
     setSaveError(null);
     save(item.id, nextDone).then(

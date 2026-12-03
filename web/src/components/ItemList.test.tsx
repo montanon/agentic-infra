@@ -26,6 +26,7 @@ describe("ItemList", () => {
     render(<ItemList load={() => Promise.resolve([])} save={saveOk} />);
     expect(await screen.findByText("No items yet.")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows an API failure as an error, never as an empty list", async () => {
@@ -77,5 +78,23 @@ describe("ItemList", () => {
       expect(box).not.toBeChecked();
     });
     expect(screen.getByText("undone")).toBeInTheDocument();
+  });
+
+  it("rolls back to the previous checked state when unchecking fails", async () => {
+    const save = vi.fn(() => Promise.reject(new Error("Could not save the item")));
+    render(
+      <ItemList
+        load={() => Promise.resolve([makeItem({ id: 4, name: "done item", done: true })])}
+        save={save}
+      />
+    );
+    const box = await screen.findByRole("checkbox", { name: "done item" });
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the item");
+    // Its previous state was checked, so it must return to checked, not a hardcoded unchecked.
+    await waitFor(() => {
+      expect(box).toBeChecked();
+    });
   });
 });
