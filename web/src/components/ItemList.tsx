@@ -7,12 +7,14 @@ type State =
 
 interface Props {
   load: () => Promise<Item[]>;
+  save: (id: number, done: boolean) => Promise<Item>;
 }
 
 // Loading, error and empty are three different screens: an API failure must never look
 // like an empty list.
-export function ItemList({ load }: Props) {
+export function ItemList({ load, save }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -30,6 +32,38 @@ export function ItemList({ load }: Props) {
     };
   }, [load]);
 
+  function handleChange(item: Item, nextDone: boolean) {
+    if (state.kind !== "ready") return;
+    // Optimistically update
+    setState({
+      kind: "ready",
+      items: state.items.map((i) => (i.id === item.id ? { ...i, done: nextDone } : i)),
+    });
+    setSaveError(null);
+    save(item.id, nextDone).then(
+      (saved) => {
+        setState((prev) => {
+          if (prev.kind !== "ready") return prev;
+          return {
+            kind: "ready",
+            items: prev.items.map((i) => (i.id === saved.id ? saved : i)),
+          };
+        });
+      },
+      (err: unknown) => {
+        // Revert on failure
+        setState((prev) => {
+          if (prev.kind !== "ready") return prev;
+          return {
+            kind: "ready",
+            items: prev.items.map((i) => (i.id === item.id ? { ...i, done: item.done } : i)),
+          };
+        });
+        setSaveError(err instanceof Error ? err.message : "Error");
+      }
+    );
+  }
+
   switch (state.kind) {
     case "loading":
       return <p>Loading…</p>;
@@ -39,11 +73,25 @@ export function ItemList({ load }: Props) {
       return state.items.length === 0 ? (
         <p>No items yet.</p>
       ) : (
-        <ul>
-          {state.items.map((item) => (
-            <li key={item.id}>{item.name}</li>
-          ))}
-        </ul>
+        <>
+          {saveError !== null && <p role="alert">{saveError}</p>}
+          <ul>
+            {state.items.map((item) => (
+              <li key={item.id}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={item.done}
+                    onChange={(e) => {
+                      handleChange(item, e.target.checked);
+                    }}
+                  />
+                  {item.name}
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
       );
   }
 }

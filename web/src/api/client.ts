@@ -20,3 +20,12 @@ export async function createItem(name: string): Promise<Item> {
   if (error) throw new Error("Could not create the item");
   return data;
 }
+
+export async function setItemDone(id: number, done: boolean): Promise<Item> {
+  const { data, error } = await api.PATCH("/api/items/{item_id}", {
+    params: { path: { item_id: id } },
+    body: { done },
+  });
+  if (error) throw new Error("Could not save the item");
+  return data;
+}

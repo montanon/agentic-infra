@@ -29,7 +29,9 @@ describe("ItemList", () => {
   });
 
   it("shows an API failure as an error, never as an empty list", async () => {
-    render(<ItemList load={() => Promise.reject(new Error("Could not load items"))} save={saveOk} />);
+    render(
+      <ItemList load={() => Promise.reject(new Error("Could not load items"))} save={saveOk} />
+    );
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load items");
     expect(screen.queryByText("No items yet.")).not.toBeInTheDocument();
   });
@@ -46,22 +48,34 @@ describe("ItemList", () => {
   });
 
   it("saves through the injected client when a box is clicked and reflects the saved state", async () => {
-    const save = vi.fn((id: number, done: boolean) => Promise.resolve(makeItem({ id, name: "undone", done })));
-    render(<ItemList load={() => Promise.resolve([makeItem({ id: 7, name: "undone" })])} save={save} />);
+    const save = vi.fn((id: number, done: boolean) =>
+      Promise.resolve(makeItem({ id, name: "undone", done }))
+    );
+    render(
+      <ItemList load={() => Promise.resolve([makeItem({ id: 7, name: "undone" })])} save={save} />
+    );
     const box = await screen.findByRole("checkbox", { name: "undone" });
     fireEvent.click(box);
-    await waitFor(() => expect(save).toHaveBeenCalledWith(7, true));
-    await waitFor(() => expect(box).toBeChecked());
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledWith(7, true);
+    });
+    await waitFor(() => {
+      expect(box).toBeChecked();
+    });
   });
 
   it("rolls back and shows an error when saving fails, keeping the list", async () => {
     const save = vi.fn(() => Promise.reject(new Error("Could not save the item")));
-    render(<ItemList load={() => Promise.resolve([makeItem({ id: 3, name: "undone" })])} save={save} />);
+    render(
+      <ItemList load={() => Promise.resolve([makeItem({ id: 3, name: "undone" })])} save={save} />
+    );
     const box = await screen.findByRole("checkbox", { name: "undone" });
     fireEvent.click(box);
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the item");
     // The box reverts to its previous state and the list stays visible.
-    await waitFor(() => expect(box).not.toBeChecked());
+    await waitFor(() => {
+      expect(box).not.toBeChecked();
+    });
     expect(screen.getByText("undone")).toBeInTheDocument();
   });
 });
