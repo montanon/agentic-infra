@@ -11,15 +11,16 @@ from sqlalchemy.orm import Session
 from app.services import items
 
 
-def _create(client: TestClient, name: str = "thing") -> dict:
+def _create(client: TestClient, name: str = "thing") -> int:
     response = client.post("/api/items", json={"name": name})
     assert response.status_code == 201
-    return response.json()
+    return int(response.json()["id"])
 
 
 def test_new_item_defaults_to_not_done(client: TestClient) -> None:
-    created = _create(client)
-    assert created["done"] is False
+    created = client.post("/api/items", json={"name": "thing"})
+    assert created.status_code == 201
+    assert created.json()["done"] is False
 
 
 def test_list_includes_done_field_for_every_item(client: TestClient) -> None:
@@ -31,7 +32,7 @@ def test_list_includes_done_field_for_every_item(client: TestClient) -> None:
 
 
 def test_patch_marks_item_done_and_persists(client: TestClient) -> None:
-    item_id = _create(client)["id"]
+    item_id = _create(client)
     patched = client.patch(f"/api/items/{item_id}", json={"done": True})
     assert patched.status_code == 200
     assert patched.json()["done"] is True
@@ -41,7 +42,7 @@ def test_patch_marks_item_done_and_persists(client: TestClient) -> None:
 
 
 def test_patch_can_mark_item_not_done(client: TestClient) -> None:
-    item_id = _create(client)["id"]
+    item_id = _create(client)
     client.patch(f"/api/items/{item_id}", json={"done": True})
     patched = client.patch(f"/api/items/{item_id}", json={"done": False})
     assert patched.status_code == 200
@@ -53,7 +54,7 @@ def test_patch_unknown_id_returns_404(client: TestClient) -> None:
 
 
 def test_patch_without_boolean_done_returns_422(client: TestClient) -> None:
-    item_id = _create(client)["id"]
+    item_id = _create(client)
     assert client.patch(f"/api/items/{item_id}", json={}).status_code == 422
     assert client.patch(f"/api/items/{item_id}", json={"done": "yes"}).status_code == 422
 

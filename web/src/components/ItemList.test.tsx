@@ -5,7 +5,7 @@ import type { Item } from "@/api/client";
 
 import { ItemList } from "./ItemList";
 
-const item: Item = { id: 1, name: "first", created_at: "2026-11-29T00:00:00Z" };
+const item: Item = { id: 1, name: "first", created_at: "2026-11-29T00:00:00Z", done: false };
 
 describe("ItemList", () => {
   it("renders the items", async () => {
