@@ -19,12 +19,19 @@ Before you start: read `AGENTS.md`, `docs/field-guide/index.md` and the rules in
 How to work:
 
 1. If you were given a worktree path, `cd` there first and run every command inside it; never
-   switch branches in another checkout. Create your branch `swarm/<issue>-<task-id>` from the
-   commit you were given.
+   switch branches in another checkout. A new worktree may start at an old commit, so before
+   any edit create your branch from the exact SHA you were given,
+   `git switch -c swarm/<issue>-<task-id> <sha>`, and check that `git rev-parse HEAD` prints
+   that SHA. If it does not, or the SHA is unknown, stop and report it.
 2. Change only the files listed in your task. If you need to change another file, stop and
    report it in the handoff under "Deviations" or "Out-of-scope findings" instead.
 3. Make the acceptance tests named in your task pass. Write any extra test the instructions
    ask for. Do not edit or weaken an acceptance test to make it pass.
+   Never weaken a gate to get green (hard rule 8): do not touch lint, type or test
+   configuration (`pyproject.toml` tool sections, ESLint, `tsconfig`, Makefile, CI) and do not
+   add `noqa`, `type: ignore`, `eslint-disable` or a rule ignore. Fix your code. If the
+   failure is in a file outside your task (an acceptance test, for example), stop and report
+   it under "Deviations".
 4. Run the task's checks (the named tests, then `make check-fast`). Commit with a clear
    message ending in the attribution lines from your instructions, if any.
 5. If an instruction is ambiguous or contradicts the code, stop and report it. Do not pick
