@@ -56,8 +56,10 @@ It does not run by itself until these steps are done.
 2. Approve the planner's plan: size, decisions, layer order, tasks, shared files.
 3. Review the stack layer by layer once `bash .agents/scripts/pr.sh ready-stack <top PR>`
    prints `READY` for every layer.
-4. Merge from the bottom up, on the web or with `gh stack merge <PR>`. Only people merge;
-   the hooks block agents from it.
+4. A person merges the **top PR**, on the web or with `gh stack merge <top PR>`: that one
+   merge lands every layer in `main`. (Optional: merge a lower layer first to land it early;
+   the layers above are rebased and retargeted on their own.) Agents never merge; the hooks
+   block `gh stack merge` for them.
 
 **Before the hackathon:**
 - [ ] Do a dry run on a small L issue, end to end, up to `ready-stack`. Note in
