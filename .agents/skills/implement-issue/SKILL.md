@@ -31,7 +31,9 @@ print `.githooks`. If it prints nothing, run `make setup`.
 
 Which layers change, which tests prove it, and whether a decision is expensive to reverse
 (then write an ADR first: skill `adr`). If the flow involves retries, duplicates or
-concurrency on money or state, consider a TLA+ model (skill `tla-spec`).
+concurrency on money or state, consider a TLA+ model (skill `tla-spec`). If no code, ADR or
+corpus entry here shows how to do it (a new kind of feature, a sponsor API, a SEIA rule), run
+`research-first` before writing code and put its brief on the Linear issue.
 
 ## 4. Build test-first
 

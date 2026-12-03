@@ -17,7 +17,7 @@ it. Built for the Hack Infra Futuro 2026 hackathon (Santiago, 5-6 December), usa
 | Frontend | React, Vite, strict TypeScript; typed API client generated from the backend's OpenAPI schema |
 | Lint and types | ruff (broad rule set), `mypy --strict`, import-linter, type-aware ESLint, Prettier |
 | CI gates | Lint, types, tests; one migration head with an upgrade/downgrade round-trip and models matching migrations; frontend types in step with the API; ADR index; valid skills, corpus and docs; secret scan; **red-first** proof for bug fixes; **TLA+** model checking |
-| Agent workflow | Skills that run the loop against Linear: `shape-epic`, `split-issues`, `implement-issue`, `red-test-fix`, `review-pr`, `ship`, `adr`, `tla-spec`, `handoff` |
+| Agent workflow | Skills that run the loop against Linear: `shape-epic`, `split-issues`, `implement-issue`, `red-test-fix`, `review-pr`, `ship`, `adr`, `tla-spec`, `handoff`, and `research-first` to look up how others solve a task before starting |
 | Guard hooks | Block pushes that rewrite `main` and merges into it; format Python on every edit; send back unproven "ready" claims |
 | Knowledge | The `corpus` skill (hackathon, sponsors, SEIA, stack) and `corpus-ingest` to extend it |
 | Cross-platform agents | One copy of skills, rules and hooks in `.agents/`; adapters for Claude Code (`.claude/`) and Codex (`.codex/`); `AGENTS.md` for everything else |

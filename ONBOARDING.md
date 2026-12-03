@@ -54,7 +54,7 @@ make dev-web      # http://localhost:5173 (in a second terminal)
 
 **Claude Code.** Open the repository folder, then:
 1. `/skills`: you should see `shape-epic`, `split-issues`, `implement-issue`, `red-test-fix`,
-   `review-pr`, `ship`, `adr`, `tla-spec`, `handoff`, `corpus`, `corpus-ingest`.
+   `review-pr`, `ship`, `adr`, `tla-spec`, `handoff`, `corpus`, `corpus-ingest`, `research-first`.
 2. `/mcp`: sign in to Linear (the server is declared in `.mcp.json`; your own account, no token
    in the repository).
 
