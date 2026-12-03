@@ -187,7 +187,7 @@ confidence when you answer. When it is missing or stale, use `corpus-ingest`.
 |---|---|---|---|
 | Claude Code | `CLAUDE.md` imports this file | `.claude/skills` → `.agents/skills` | `.claude/settings.json` runs `.agents/hooks/` |
 | Codex | `AGENTS.md` | `.agents/skills` (native) | `.codex/hooks.json` runs `.agents/hooks/` |
-| Devin (CLI, cloud) | `AGENTS.md` (first 16 KiB injected) | `.agents/skills`; subagents in `.agents/agents` | CLI: the hooks in `.claude/settings.json` |
+| Devin (CLI, cloud) | `AGENTS.md` (first 16 KiB injected) | `.agents/skills`; subagents in `.agents/agents` | CLI: `.devin/hooks.v1.json` (the guard on `exec`) and the non-shell hooks in `.claude/settings.json` |
 | Kiro | `AGENTS.md`; `.kiro/steering/` | `.kiro/skills` → `.agents/skills`; `.kiro/agents` generated | none yet; CI enforces the gates |
 | Others | `AGENTS.md` | point the tool at `.agents/skills` if it supports skills | CI enforces the same gates |
 
