@@ -45,7 +45,7 @@ def emit(value):
         print(subprocess.run(["jq", "-r", expr], input=text, capture_output=True, text=True, check=True).stdout, end="")
 
 if args[:2] == ["repo", "view"]:
-    emit({"nameWithOwner": "o/r", "defaultBranchRef": {"name": "main"}})
+    emit({"nameWithOwner": "o/r", "defaultBranchRef": {"name": state.get("default", "main")}})
 elif args[:2] == ["pr", "view"]:
     emit(pr(args[2]))
 elif args[:2] == ["pr", "list"]:
@@ -80,14 +80,16 @@ def _pr(number: int, head: str, base: str, behind: int = 0, red: bool = False) -
     }
 
 
-def _run(tmp_path: Path, prs: list[dict[str, object]], *args: str) -> tuple[subprocess.CompletedProcess[str], str]:
+def _run(
+    tmp_path: Path, prs: list[dict[str, object]], *args: str, default: str = "main"
+) -> tuple[subprocess.CompletedProcess[str], str]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     gh = bin_dir / "gh"
     gh.write_text(f"#!{sys.executable}\n{FAKE_GH}", encoding="utf-8")
     gh.chmod(0o755)
     state, log = tmp_path / "state.json", tmp_path / "gh.log"
-    state.write_text(json.dumps({"prs": prs}), encoding="utf-8")
+    state.write_text(json.dumps({"prs": prs, "default": default}), encoding="utf-8")
     env = {
         **os.environ,
         "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
@@ -126,3 +128,30 @@ def test_ready_stack_fails_when_a_lower_layer_is_not_ready(tmp_path: Path) -> No
     assert result.returncode != 0
     assert "READY #12" in result.stdout
     assert "READY #11" not in result.stdout
+
+
+# ADR-0011: work lands in `dev` (the default branch); `main` only receives `dev -> main` PRs.
+RELEASE = _pr(30, "dev", "main", behind=1)
+ON_DEV = _pr(21, "feat/z", "dev", behind=2)
+
+
+def test_a_release_pr_and_the_feature_prs_on_dev_are_not_a_stack(tmp_path: Path) -> None:
+    result, log = _run(tmp_path, [RELEASE, ON_DEV], "sync", default="dev")
+    assert "stacked" not in result.stdout, result.stdout + result.stderr
+    assert "pr update-branch 21" in log
+    assert "pr update-branch 30" in log
+
+
+def test_ready_on_a_release_pr_does_not_call_it_a_stack(tmp_path: Path) -> None:
+    result, _ = _run(tmp_path, [_pr(30, "dev", "main"), ON_DEV], "ready", "30", default="dev")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "stack:" not in result.stdout
+    assert "READY #30" in result.stdout
+
+
+def test_ready_stack_stops_at_dev(tmp_path: Path) -> None:
+    layers = [_pr(11, "feat/x-1-api", "dev"), _pr(12, "feat/x-2-ui", "feat/x-1-api"), _pr(30, "dev", "main")]
+    result, _ = _run(tmp_path, layers, "ready-stack", "12", default="dev")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "2 layer(s)" in result.stdout
+    assert "layer #30" not in result.stdout
