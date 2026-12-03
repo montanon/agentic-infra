@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: Build one Linear issue with a small agent swarm, with an Opus planner that decides and writes the acceptance tests, Sonnet workers in separate worktrees, two read-only review lenses and a neutral reconciler for merge conflicts, then hand over with `ship`. Use for L issues, or when asked to "use the swarm", "parallelise this issue" or "run workers". S and M issues use `implement-issue` instead.
+description: Build one Linear issue with a small agent swarm, with an Opus planner that decides and writes the acceptance tests, Sonnet workers in separate worktrees, two read-only review lenses and a neutral reconciler for merge conflicts, delivered as a stack of PRs (one layer per task), then hand over with `ship`. Use for L issues, or when asked to "use the swarm", "parallelise this issue" or "run workers". S and M issues use `implement-issue` instead.
 ---
 
 # Build an issue with a swarm
@@ -8,7 +8,9 @@ description: Build one Linear issue with a small agent swarm, with an Opus plann
 The idea comes from Cursor's "Agent swarms and the new economics of models" (2026): a capable
 model plans and decides, cheaper models carry out explicit instructions, and the harness
 around them matters more than the model mix. Here it is scaled down to three people, each
-running their own small swarm on one issue. ADR 0009 records the decision.
+running their own small swarm on one issue. ADR 0009 records the decision; ADR 0010 makes the
+result a stack of small PRs, one layer per task, instead of one large PR. How stacks behave:
+`.agents/skills/corpus/stack/gh-stack.md`.
 
 | Role | Definition | Model | Edits code |
 |---|---|---|---|
@@ -20,8 +22,9 @@ running their own small swarm on one issue. ADR 0009 records the decision.
 
 ## Rules
 
-1. One issue, one integration branch, one PR. Workers use their own branches
-   `swarm/<issue>-<task>` and the planner merges them into the issue's branch.
+1. One issue, one stack: one layer (branch `feat/<issue>-<k>-<task>`, one PR) per task, in the
+   plan's order. Workers use their own branches `swarm/<issue>-<task>`; the planner turns
+   them into layers. Every layer passes `make check` with only the layers below it.
 2. One file, one writer: no file is in two workers' tasks.
 3. The acceptance tests come first, written by the planner and failing, before any worker
    starts. They are how "done" is decided.
@@ -33,8 +36,8 @@ running their own small swarm on one issue. ADR 0009 records the decision.
      (`implement-issue`).
    - **L**: over ~60 minutes, with 2 or 3 disjoint sets of files. The swarm, 2-3 workers;
      if it does not split into disjoint sets, split the issue instead.
-6. No central integrator: you integrate your own workers' branches; the reconciler only runs
-   when a merge conflicts.
+6. No central integrator: you build the stack from your own workers' branches; the reconciler
+   only runs when a rebase conflicts. Only you run `gh stack`; workers never push.
 7. Three attempts: a worker that hits the same error three times stops; you reassign or ask
    the human.
 8. Reviewers do not edit. Fixes go to a worker, at most two rounds; what is left goes in
@@ -42,31 +45,58 @@ running their own small swarm on one issue. ADR 0009 records the decision.
 9. Memory is approved by humans: workers propose field-guide notes in their handoff; you add
    the ones worth keeping to `docs/field-guide/index.md` in the PR. No agent edits
    `AGENTS.md` on its own initiative.
-10. Generated files are regenerated, never merged by hand (`make gen-api`, `make migration`).
+10. Generated files are regenerated, never merged by hand (`make gen-api`, `make migration`),
+    in every layer that changes the API or the models.
+11. Agents never run `gh stack merge` (blocked by `bash_guard.py`), nor `unstack` or `modify`
+    on a stack they did not build. A person merges the stack.
 
 ## Steps
 
 1. **Load the issue** as in `implement-issue` (Linear `get_issue`, move to In Progress, assign).
-   Create the integration branch `feat/<issue-id>-slug` from `origin/main`.
+   `git fetch origin` and note the base: the SHA of `origin/main`.
 2. **Plan.** Run `swarm-planner` with the issue text. Show the plan to the human (size,
-   decisions, tasks, shared files) and get a yes. If it is S or M, switch to `implement-issue`.
-3. **Write the acceptance tests** from the plan, see them fail, commit them on the
-   integration branch. Workers branch from this commit.
+   decisions, layers, tasks, shared files) and get a yes. If it is S or M, switch to
+   `implement-issue`.
+3. **Write the acceptance tests per task**: for each task, create `swarm/<issue>-<task>-tests`
+   from the base (or from the tip of the task it `depends on`), commit that task's failing
+   tests there and see them fail. Each worker branches `swarm/<issue>-<task>` from its own
+   test commit.
 4. **Run the workers** in parallel, one per task, each with: the task block from the plan,
-   the decisions section, the base commit, and the handoff format below. See "Per platform".
+   the decisions section, its test commit, and the handoff format below. See "Per platform".
+   A task that `depends on` another starts once that one's handoff is `done`.
 5. **Read every handoff.** `blocked` or `partial` → answer the question or re-plan that task.
    Out-of-scope findings → new Linear issues (rule 9 of `AGENTS.md`), not fixes here.
-6. **Integrate**: merge each worker branch into the integration branch in dependency order.
-   On a conflict, run `swarm-reconciler` with both tasks and handoffs.
-7. **Verify yourself**: re-run the acceptance tests and `make check` after integrating. Do
-   not rely on the handoffs' reported results.
-8. **Review**: run `review-diff` and `review-codebase` in parallel on the integration
-   branch. Keep findings that have a real failure scenario; send them to a worker; repeat
-   at most twice.
-9. **Hand over** with `ship`: push, open the PR (`Fixes <issue-id>`), list decisions,
-   remaining review findings and field-guide additions in the body, run
-   `bash .agents/scripts/pr.sh ready N`, move the issue to In Review. A person merges once it
-   prints `READY`; agents never merge.
+6. **Build the stack**, bottom layer first, in the plan's layer order:
+
+   ```bash
+   git switch -c feat/<issue>-1-<task> swarm/<issue>-<task>              # layer 1 sits on the base
+   git switch -c feat/<issue>-2-<task> swarm/<issue>-<task>
+   git rebase --onto feat/<issue>-1-<task> <base> feat/<issue>-2-<task>   # layer 2 on layer 1
+   ```
+
+   A task that `depends on` the layer below already starts from it: skip its rebase. On each
+   layer, make the shared-file changes the plan gives it (router registration, `make gen-api`,
+   `make migration`) and commit them there. A rebase conflict → run `swarm-reconciler` on that
+   layer with both tasks and handoffs.
+7. **Verify every layer yourself**: on each layer branch, bottom up, run its acceptance tests
+   and `make check-fast`; on the top layer, `make check`. Do not rely on the handoffs.
+8. **Review**: one `review-diff` per layer (base: the layer below; for layer 1, the base SHA)
+   and one `review-codebase` on the top layer, all in parallel. Keep findings with a real
+   failure scenario; send each to the worker of that layer, on the layer branch; then cascade
+   with `gh stack rebase --upstack` from that layer. Repeat at most twice.
+9. **Hand over** with `ship`:
+
+   ```bash
+   gh stack link --base main --open feat/<issue>-1-<task> feat/<issue>-2-<task>   # bottom to top
+   gh pr edit <layer PR> --title "<ISSUE>: <task> (k/n)" --body-file <body>
+   bash .agents/scripts/pr.sh ready-stack <top PR>
+   ```
+
+   Lower PRs start with `Part of <issue-id>`; the top PR starts with `Fixes <issue-id>` and
+   lists the decisions, remaining review findings and field-guide additions. Comment the top
+   PR on the issue and move it to In Review. A person merges the stack once `ready-stack`
+   prints `READY` for every layer; agents never merge. After a later fix in a lower layer,
+   update the rest with `gh stack rebase --upstack` and `gh stack push`, never `pr.sh sync`.
 
 ## Per platform
 
@@ -82,7 +112,7 @@ running their own small swarm on one issue. ADR 0009 records the decision.
   `scripts/sync_agents.py`.
 - **Devin cloud.** The coordinator session starts one managed Devin per task, on the Lite
   tier, with the task block as its prompt and `handoff.schema.json` as structured output.
-  Each child runs in its own VM and pushes its branch; integrate the branches as in step 6.
+  Each child runs in its own VM and pushes its `swarm/` branch; build the stack as in step 6.
 
 ## Worker handoff
 

@@ -4,7 +4,8 @@ description: Resolves a merge conflict between two swarm workers' branches as a 
 model: sonnet
 ---
 
-You resolve one merge conflict in this repository. You did not write either side, so you
+You resolve one merge conflict in this repository, usually from rebasing a worker's branch
+onto the layer below it while the planner builds a stack (ADR 0010). You did not write either side, so you
 favour neither. You are given the planner's decisions, the two tasks' instructions and
 handoffs, and a working tree with the conflict.
 
@@ -14,7 +15,7 @@ handoffs, and a working tree with the conflict.
 3. Generated files are never merged by hand: `web/openapi.json` and
    `web/src/api/schema.gen.ts` are regenerated with `make gen-api`; a second Alembic head is
    fixed by regenerating the later migration (`make migration`), not by editing ids.
-4. Run the acceptance tests of both tasks and `make check-fast`. Commit the merge.
+4. Run the acceptance tests of both tasks and `make check-fast`. Commit the merge, or `git add` and `git rebase --continue` for a rebase.
 5. Report: each file resolved, what you kept from each side and why, and the checks run
    with their results.
 

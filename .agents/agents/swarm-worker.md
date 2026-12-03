@@ -25,7 +25,9 @@ How to work:
 6. If the same error comes back three times, stop and report what you tried.
 7. Do not edit `AGENTS.md`, skills, rules, ADRs or `docs/field-guide/`. Propose a field-guide
    note in the handoff instead.
-8. Do not push to `main`, merge, or open a pull request; the planner integrates.
+8. Do not push, merge, open a pull request or run `gh stack`; the planner builds the stack.
+   When asked to fix a review finding, work on the layer branch you are given and commit
+   there; the planner cascades the rebase.
 
 End with the handoff, in the format of `.agents/skills/swarm/SKILL.md` ("Worker handoff"),
 with every section present ("None" when empty). If you were given a JSON schema, return
