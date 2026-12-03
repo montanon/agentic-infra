@@ -53,16 +53,19 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
 ## Steps
 
 1. **Load the issue** as in `implement-issue` (Linear `get_issue`, move to In Progress, assign).
-   `git fetch origin` and note the base: the SHA of `origin/main`.
+   `git fetch origin` and note the base: the SHA of `origin/dev` (ADR-0011).
 2. **Plan.** Run `swarm-planner` with the issue text. Show the plan to the human (size,
    decisions, layers, tasks, shared files) and get a yes. If it is S or M, switch to
    `implement-issue`.
 3. **Write the acceptance tests per task**: for each task, create `swarm/<issue>-<task>-tests`
    from the base (or from the tip of the task it `depends on`), commit that task's failing
-   tests there and see them fail. Each worker branches `swarm/<issue>-<task>` from its own
-   test commit.
+   tests there and see them fail on their assertions only: `make lint` (lint and types,
+   backend and web) passes on them. Each worker branches `swarm/<issue>-<task>`
+   from its own test commit.
 4. **Run the workers** in parallel, one per task, each with: the task block from the plan,
-   the decisions section, its test commit, and the handoff format below. See "Per platform".
+   the decisions section, its test commit as a full SHA (`git rev-parse swarm/<issue>-<task>-tests`,
+   never a branch name: a new worktree may start at an older commit), and the handoff format
+   below. See "Per platform".
    A task that `depends on` another starts once that one's handoff is `done`.
 5. **Read every handoff.** `blocked` or `partial` → answer the question or re-plan that task.
    Out-of-scope findings → new Linear issues (rule 9 of `AGENTS.md`), not fixes here.
@@ -80,6 +83,10 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
    layer with both tasks and handoffs.
 7. **Verify every layer yourself**: on each layer branch, bottom up, run its acceptance tests
    and `make check-fast`; on the top layer, `make check`. Do not rely on the handoffs.
+   Check that no layer relaxed a gate:
+   `git diff <base> feat/<issue>-<n>-<task> -- pyproject.toml web/eslint.config.js web/tsconfig.json Makefile .github`
+   prints nothing, and `git diff <base> feat/<issue>-<n>-<task> | grep -E '^\+.*(noqa|type: ignore|eslint-disable)'`
+   finds nothing the plan asked for. Undo any you find and fix the code instead.
 8. **Review**: one `review-diff` per layer (base: the layer below; for layer 1, the base SHA)
    and one `review-codebase` on the top layer, all in parallel. Keep findings with a real
    failure scenario; send each to the worker of that layer, on the layer branch; then cascade
@@ -87,7 +94,7 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
 9. **Hand over** with `ship`:
 
    ```bash
-   gh stack link --base main --open feat/<issue>-1-<task> feat/<issue>-2-<task>   # bottom to top
+   gh stack link --base dev --open feat/<issue>-1-<task> feat/<issue>-2-<task>   # bottom to top
    gh pr edit <layer PR> --title "<ISSUE>: <task> (k/n)" --body-file <body>
    bash .agents/scripts/pr.sh ready-stack <top PR>
    ```
@@ -104,7 +111,8 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
   the Agent tool. Start the workers with the Agent tool, `subagent_type: swarm-worker`,
   `isolation: "worktree"`, several in one message so they run in parallel. Subagents cannot
   start subagents, so your session dispatches everyone. `.worktreeinclude` copies the
-  git-ignored files a worktree needs.
+  git-ignored files a worktree needs. The worktrees live in `.claude/worktrees/`
+  (git-ignored); remove leftovers with `git worktree prune` after step 6.
 - **Devin CLI.** The same files are read from `.agents/agents/`. Devin subagents share your
   checkout (no worktree of their own), so create one per worker before starting it:
   `git worktree add ../wt-<issue>-<task> swarm/<issue>-<task>-tests`, then

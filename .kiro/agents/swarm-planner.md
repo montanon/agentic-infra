@@ -30,7 +30,10 @@ Return exactly these sections:
 3. **Acceptance tests**: the test files and test names to write before any worker starts,
    each with the behaviour it checks and the task it belongs to. They must fail on the
    current code. Each task gets its own test files: no test file serves two tasks, because
-   each task ships as its own layer of a stack and must pass alone (ADR 0010).
+   each task ships as its own layer of a stack and must pass alone (ADR 0010). Write them
+   to pass the repository's lint and type rules as they are (typed helpers, full return
+   types, Testing Library idioms ESLint accepts): a test that only fails on its assertions,
+   never on ruff, mypy or ESLint, so no worker is tempted to relax a gate.
 4. **Tasks**: at most 3. For each:
    - `id`: short slug, used in the branch name `swarm/<issue>-<id>`.
    - `files`: the files it may create or change. No file appears in two tasks.

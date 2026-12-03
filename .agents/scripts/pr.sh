@@ -8,6 +8,9 @@
 #   pr.sh ready PR                           the hand-over gate: open, no conflicts, behind=0, every check green, 0 unresolved
 #   pr.sh ready-stack TOP                    the gate on every layer of the stack under TOP, down to the default branch
 #
+# Branches (ADR-0011): work lands in the default branch (`dev`); `main` only receives `dev -> main`
+# release PRs. Neither kind is a stack layer. PR_SH_RELEASE_BRANCH overrides `main`.
+#
 # Stacked PRs (ADR-0010) are never synced here: a merge commit breaks a stack's linear history.
 # `sync` skips them; bring a stack up to date with `gh stack sync` or `gh stack rebase`.
 #
@@ -20,6 +23,7 @@ OWNER="${REPO%/*}"
 NAME="${REPO#*/}"
 IGNORE_CHECKS="${PR_SH_IGNORE_CHECKS:-}"
 DEFAULT_BRANCH="$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)"
+RELEASE_BRANCH="${PR_SH_RELEASE_BRANCH:-main}"
 
 die() { echo "error: $*" >&2; exit 2; }
 
@@ -31,12 +35,17 @@ pr_above() {
     jq -r --arg b "$1" '[.[] | select(.baseRefName == $b)][0].number // empty'
 }
 
-# A PR is in a stack when it does not target the default branch, or another open PR targets it.
+# The integration branch or the release branch: what stacks sit on, never a layer.
+is_trunk() { [ "$1" = "$DEFAULT_BRANCH" ] || [ "$1" = "$RELEASE_BRANCH" ]; }
+
+# A PR is in a stack when it does not target a trunk, or another open PR targets its branch.
+# A release PR (head is a trunk) is never a layer, even though every feature PR targets its head.
 in_stack() {
   local pr="$1" base head
-  base="$(pr_field "$pr" baseRefName)"
-  [ "$base" != "$DEFAULT_BRANCH" ] && return 0
   head="$(pr_field "$pr" headRefName)"
+  is_trunk "$head" && return 1
+  base="$(pr_field "$pr" baseRefName)"
+  is_trunk "$base" || return 0
   [ -n "$(pr_above "$head")" ]
 }
 
@@ -97,7 +106,7 @@ cmd_ready() {
   mergeable="$(pr_field "$pr" mergeable)"
   echo "state: $state"; [ "$state" = OPEN ] || ok=1
   base="$(pr_field "$pr" baseRefName)"
-  [ "$base" = "$DEFAULT_BRANCH" ] || echo "stack: on $base (sync with gh stack sync, not pr.sh sync)"
+  is_trunk "$base" || echo "stack: on $base (sync with gh stack sync, not pr.sh sync)"
   echo "conflicts: $([ "$mergeable" = CONFLICTING ] && echo yes || echo no)"; [ "$mergeable" != CONFLICTING ] || ok=1
   behind="$(cmd_behind "$pr")"
   open="$(threads_json "$pr" | jq '[.[] | select(.isResolved | not)] | length')"
@@ -144,7 +153,7 @@ cmd_ready_stack() {
     echo "== layer #$pr"
     cmd_ready "$pr" || ok=1
     base="$(pr_field "$pr" baseRefName)"
-    [ "$base" = "$DEFAULT_BRANCH" ] && break
+    is_trunk "$base" && break
     pr="$(gh pr list --state open --head "$base" --json number --jq '.[0].number // empty')"
     [ -n "$pr" ] || { echo "no open PR for branch $base: the stack is broken below"; ok=1; }
   done

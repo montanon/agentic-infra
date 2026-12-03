@@ -71,8 +71,8 @@ server declared in `.codex/config.toml`.
 **Devin.** It reads `AGENTS.md`, the skills in `.agents/skills/` and, in the CLI, the
 subagents in `.agents/agents/`, the hooks in `.claude/settings.json` and `.devin/hooks.v1.json`,
 and the MCP server in `.mcp.json` (`devin mcp login linear` to sign in). Devin keeps Claude's
-`Bash` matcher, which never matches its shell tool `exec`, so the push and merge guard is wired
-again in `.devin/hooks.v1.json`. Check with `devin doctor` and `/hooks`. Its subagents share your
+matchers (`Bash`, `Edit|Write`), which never match its tools `exec`, `edit` and `write`, so the
+push and merge guard and the ruff formatter are wired again in `.devin/hooks.v1.json`. Check with `devin doctor` and `/hooks`. Its subagents share your
 checkout: the `swarm` skill gives each worker its own worktree. Devin Review follows `REVIEW.md`.
 
 **Kiro.** It reads `AGENTS.md` and `.kiro/` in the repository: the skills (a link to
@@ -97,7 +97,10 @@ bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id
   `user/asi-42-...` name as is: the `fix/` prefix is what makes CI run the red-first check.
 - **PR body** starts with `Fixes ASI-42` and follows the template.
 - **Ready** means `bash .agents/scripts/pr.sh ready <PR>` prints `READY #<PR>`: open, current with
-  `main`, every check green, every review thread resolved.
+  its base, every check green, every review thread resolved.
+- **Branches** (ADR 0011): every branch starts from `origin/dev` and its PR targets `dev`.
+  `main` only changes through a `dev → main` PR that a person opens and merges when `dev` is
+  green and the demo works.
 - **Merging** is done by a person, never by an agent. At the hackathon the author merges their
   own PR once `pr.sh ready` prints `READY` (CI green, review lenses done); ask someone for a
   look when the change touches shared files or the demo path.
@@ -121,11 +124,11 @@ red-first check rejecting a weak test, then passing on a test that reproduces th
 1. In Linear, pick an issue assigned to you (or ask for one) and move it to In Progress.
 2. Ask your agent: "Implement ASI-NN" (it loads `implement-issue`), or do it yourself:
    ```bash
-   git fetch origin && git switch -c feat/asi-nn-short-slug origin/main
+   git fetch origin && git switch -c feat/asi-nn-short-slug origin/dev
    # write the test, see it fail, make it pass
    make check
    git push -u origin HEAD
-   gh pr create --fill
+   gh pr create --base dev --fill
    ```
 3. Run `bash .agents/scripts/pr.sh ready <PR>` until it prints `READY`, and ask for a review.
 

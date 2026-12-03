@@ -10,5 +10,17 @@
         }
       ]
     }
+  ],
+  "PostToolUse": [
+    {
+      "matcher": "^(edit|write)$",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "python3 \"$DEVIN_PROJECT_DIR/.agents/hooks/ruff_on_edit.py\"",
+          "timeout": 75
+        }
+      ]
+    }
   ]
 }

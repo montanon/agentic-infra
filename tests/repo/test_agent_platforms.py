@@ -9,6 +9,7 @@ AGENTS.md. These tests fail when an adapter stops pointing at .agents/.
 import json
 import os
 import re
+import shutil
 import subprocess
 import tomllib
 from pathlib import Path
@@ -103,6 +104,57 @@ def test_devin_guard_blocks_with_the_payload_devin_sends() -> None:
         assert result.returncode == 2, result.stdout + result.stderr
 
 
+def _devin_post_hooks(tool: str) -> list[str]:
+    config = json.loads((ROOT / ".devin" / "hooks.v1.json").read_text(encoding="utf-8"))
+    return [
+        hook["command"]
+        for entry in config.get("PostToolUse", [])
+        if re.search(entry.get("matcher", ".*"), tool)
+        for hook in entry["hooks"]
+    ]
+
+
+@pytest.mark.parametrize("tool", ["write", "edit"])
+def test_devin_formats_python_after_its_file_tools(tool: str) -> None:
+    assert any(".agents/hooks/ruff_on_edit.py" in c for c in _devin_post_hooks(tool))
+
+
+def test_devin_does_not_run_the_formatter_after_a_read() -> None:
+    assert not any(".agents/hooks/ruff_on_edit.py" in c for c in _devin_post_hooks("read"))
+
+
+@pytest.mark.skipif(shutil.which("uv") is None, reason="uv is required")
+def test_devin_formatter_reports_lint_with_the_payload_devin_sends(tmp_path: Path) -> None:
+    # Recorded from a real Devin CLI `edit` (ICK-10): same `file_path` field as Claude Code.
+    target = ROOT / "scripts" / f"zz_devin_ruff_probe_{tmp_path.name}.py"
+    target.write_text('"""Probe."""\n\nimport os\nx=1', encoding="utf-8")
+    payload = {
+        "hook_event_name": "PostToolUse",
+        "tool_name": "edit",
+        "tool_input": {"file_path": str(target), "old_string": "x=1", "new_string": "x=1"},
+        "session_id": "test",
+    }
+    env = {**os.environ, "DEVIN_PROJECT_DIR": str(ROOT), "CLAUDE_PROJECT_DIR": str(ROOT)}
+    commands = [c for c in _devin_post_hooks("edit") if ".agents/hooks/ruff_on_edit.py" in c]
+    assert commands
+    try:
+        for command in commands:
+            result = subprocess.run(
+                ["bash", "-c", command],
+                input=json.dumps(payload),
+                capture_output=True,
+                text=True,
+                env=env,
+                cwd=ROOT,
+                check=False,
+            )
+            assert result.returncode == 2, result.stdout + result.stderr
+            assert "F401" in result.stderr
+        assert target.read_text(encoding="utf-8").endswith("x = 1\n"), "ruff format did not run"
+    finally:
+        target.unlink(missing_ok=True)
+
+
 def test_codex_kiro_and_claude_declare_the_same_mcp_servers() -> None:
     codex = tomllib.loads((ROOT / ".codex" / "config.toml").read_text(encoding="utf-8"))
     claude = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))
@@ -115,14 +167,24 @@ def test_codex_kiro_and_claude_declare_the_same_mcp_servers() -> None:
     assert codex_urls == claude_urls == kiro_urls
 
 
+# Local-only entries Claude Code writes under .claude/: never committed (see .gitignore).
+# `worktrees` holds the subagent worktrees of `isolation: "worktree"` (ICK-12).
+CLAUDE_LOCAL = {"settings.local.json", "worktrees"}
+
+
 def test_no_agent_files_left_outside_agents() -> None:
     claude = ROOT / ".claude"
     stray = [
-        p.name
-        for p in claude.iterdir()
-        if p.name not in {"settings.json", "settings.local.json", "skills", "rules", "agents"}
+        p.name for p in claude.iterdir() if p.name not in {"settings.json", "skills", "rules", "agents"} | CLAUDE_LOCAL
     ]
     assert stray == [], f"keep agent files in .agents/, not .claude/: {stray}"
+
+
+@pytest.mark.parametrize("name", sorted(CLAUDE_LOCAL))
+def test_claude_local_entries_are_never_committed(name: str) -> None:
+    probe = f".claude/{name}/agent-probe/file.py" if name == "worktrees" else f".claude/{name}"
+    result = subprocess.run(["git", "check-ignore", "-q", probe], cwd=ROOT, check=False)
+    assert result.returncode == 0, f"{probe} must be git-ignored"
 
 
 def test_agents_md_fits_in_what_devin_injects() -> None:
