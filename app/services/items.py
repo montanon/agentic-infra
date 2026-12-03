@@ -14,6 +14,10 @@ class InvalidItemError(ValueError):
     """The item breaks a business rule; the API maps it to 422."""
 
 
+class ItemNotFoundError(LookupError):
+    """The requested item does not exist; the API maps it to 404."""
+
+
 def create_item(session: Session, name: str) -> Item:
     clean = name.strip()
     if not clean:
@@ -23,3 +27,11 @@ def create_item(session: Session, name: str) -> Item:
 
 def list_items(session: Session, limit: int = 20) -> Sequence[Item]:
     return repositories.list_items(session, min(max(limit, 1), MAX_PAGE))
+
+
+def set_item_done(session: Session, item_id: int, done: bool) -> Item:
+    item = repositories.get_item(session, item_id)
+    if item is None:
+        raise ItemNotFoundError(f"item {item_id} not found")
+    item.done = done
+    return repositories.save_item(session, item)

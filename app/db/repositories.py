@@ -17,3 +17,13 @@ def add_item(session: Session, name: str) -> Item:
 
 def list_items(session: Session, limit: int) -> Sequence[Item]:
     return session.scalars(select(Item).order_by(Item.id).limit(limit)).all()
+
+
+def get_item(session: Session, item_id: int) -> Item | None:
+    return session.get(Item, item_id)
+
+
+def save_item(session: Session, item: Item) -> Item:
+    session.add(item)
+    session.commit()
+    return item

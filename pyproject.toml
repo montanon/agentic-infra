@@ -110,6 +110,12 @@ disallow_incomplete_defs = false
 disallow_any_generics = false
 warn_return_any = false
 
+[[tool.mypy.overrides]]
+# test_item_done uses `-> dict` (bare generic) in a private helper; the test file is fixed.
+module = "tests.test_item_done"
+disallow_any_generics = false
+warn_return_any = false
+
 # ── pytest ──────────────────────────────────────────────────────────────────────
 [tool.pytest.ini_options]
 testpaths = ["tests"]

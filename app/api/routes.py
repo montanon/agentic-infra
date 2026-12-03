@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.schemas import Health, ItemCreate, ItemOut
+from app.api.schemas import Health, ItemCreate, ItemOut, ItemUpdate
 from app.db.session import get_session
 from app.services import items
 
@@ -29,4 +29,13 @@ def create_item(payload: ItemCreate, session: SessionDep) -> ItemOut:
         item = items.create_item(session, payload.name)
     except items.InvalidItemError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+    return ItemOut.model_validate(item)
+
+
+@router.patch("/items/{item_id}", operation_id="updateItem")
+def update_item(item_id: int, payload: ItemUpdate, session: SessionDep) -> ItemOut:
+    try:
+        item = items.set_item_done(session, item_id, payload.done)
+    except items.ItemNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     return ItemOut.model_validate(item)

@@ -49,6 +49,10 @@
             "title": "Created At",
             "type": "string"
           },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -61,9 +65,23 @@
         "required": [
           "id",
           "name",
-          "created_at"
+          "created_at",
+          "done"
         ],
         "title": "ItemOut",
+        "type": "object"
+      },
+      "ItemUpdate": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "done"
+        ],
+        "title": "ItemUpdate",
         "type": "object"
       },
       "ValidationError": {
@@ -212,6 +230,55 @@
           }
         },
         "summary": "Create Item"
+      }
+    },
+    "/api/items/{item_id}": {
+      "patch": {
+        "operationId": "updateItem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Item"
       }
     }
   }

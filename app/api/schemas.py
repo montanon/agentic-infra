@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 
 class ItemCreate(BaseModel):
@@ -18,6 +18,11 @@ class ItemOut(BaseModel):
     id: int
     name: str
     created_at: datetime
+    done: bool
+
+
+class ItemUpdate(BaseModel):
+    done: StrictBool
 
 
 class Health(BaseModel):
