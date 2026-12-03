@@ -167,14 +167,24 @@ def test_codex_kiro_and_claude_declare_the_same_mcp_servers() -> None:
     assert codex_urls == claude_urls == kiro_urls
 
 
+# Local-only entries Claude Code writes under .claude/: never committed (see .gitignore).
+# `worktrees` holds the subagent worktrees of `isolation: "worktree"` (ICK-12).
+CLAUDE_LOCAL = {"settings.local.json", "worktrees"}
+
+
 def test_no_agent_files_left_outside_agents() -> None:
     claude = ROOT / ".claude"
     stray = [
-        p.name
-        for p in claude.iterdir()
-        if p.name not in {"settings.json", "settings.local.json", "skills", "rules", "agents"}
+        p.name for p in claude.iterdir() if p.name not in {"settings.json", "skills", "rules", "agents"} | CLAUDE_LOCAL
     ]
     assert stray == [], f"keep agent files in .agents/, not .claude/: {stray}"
+
+
+@pytest.mark.parametrize("name", sorted(CLAUDE_LOCAL))
+def test_claude_local_entries_are_never_committed(name: str) -> None:
+    probe = f".claude/{name}/agent-probe/file.py" if name == "worktrees" else f".claude/{name}"
+    result = subprocess.run(["git", "check-ignore", "-q", probe], cwd=ROOT, check=False)
+    assert result.returncode == 0, f"{probe} must be git-ignored"
 
 
 def test_agents_md_fits_in_what_devin_injects() -> None:
