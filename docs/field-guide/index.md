@@ -19,7 +19,9 @@ handoff; a human approves them in a PR. One line each: the trap, then what to do
 - Inside a worktree, `HEAD` is that worktree's checkout: resolve refs to SHAs before entering it.
 
 ## Swarm
-- Workers branch from the commit that holds the failing acceptance tests, not from `main`.
+- Workers branch from the commit that holds their task's failing acceptance tests, not from `main`.
+- A stack needs linear history: never `pr.sh sync` or `git merge origin/main` into a layer;
+  `gh stack rebase`, then `make gen-api` and `make check-migrations` on every layer it touched.
 - A file over 400 lines fails `scripts/checks/megafile_check.py`: split it into modules
   instead of adding it to the allowlist.
 - Cite decisions as `ADR-NNNN` in code comments; `scripts/checks/decision_refs_check.py`

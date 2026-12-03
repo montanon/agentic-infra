@@ -20,6 +20,7 @@ From nothing to your first merged pull request, in about 30 minutes. Agents: rea
 | Node.js | 22 (see `web/.node-version`) | `node --version` |
 | GitHub CLI | recent, signed in | `gh auth status` |
 | jq | any | `jq --version` (used by `.agents/scripts/pr.sh`) |
+| gh-stack | latest; Git 2.36+ | `gh extension install github/gh-stack`, then `gh stack --help` (the swarm ships stacks) |
 | make, bash | any | `make --version` |
 | Docker | optional, for `make tla` | `docker info` |
 
@@ -83,7 +84,7 @@ that the ids in `scripts/sync_agents.py` exist on your plan.
 ```
 idea ──shape-epic──▶ Linear project ──split-issues──▶ issues
 issue ──implement-issue──▶ branch + tests + code ──ship──▶ PR READY ──▶ a human merges
-issue L ────swarm──▶ planner (Opus) + 2-3 workers (Sonnet) + review lenses ──ship──▶ PR READY
+issue L ────swarm──▶ planner (Opus) + 2-3 workers (Sonnet) + review lenses ──ship──▶ stack READY (one PR per task)
 bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id>-slug)
 ```
 
@@ -96,6 +97,11 @@ bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id
 - **Merging** is done by a person, never by an agent. At the hackathon the author merges their
   own PR once `pr.sh ready` prints `READY` (CI green, review lenses done); ask someone for a
   look when the change touches shared files or the demo path.
+- **Stacks** (L issues, ADR 0010): the swarm opens one PR per task, each based on the one
+  below; review them layer by layer. `bash .agents/scripts/pr.sh ready-stack <top PR>` must
+  print `READY` for every layer. Merge from the bottom up, on the web or with
+  `gh stack merge <PR>`: merging a PR lands every layer below it, and the layers above are
+  rebased and retargeted. Only people merge stacks; the hooks block agents from it.
 - **Size decides the tool**: S and M issues with one agent (`implement-issue`), L with `swarm`.
 - **Decisions** that are expensive to reverse get an ADR (`docs/adr/`, skill `adr`).
 - **Facts** about the event, sponsors or the SEIA come from the `corpus` skill; add new ones with
