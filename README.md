@@ -35,6 +35,36 @@ make help         # all targets
 Requires git, uv, Node 22, the GitHub CLI and jq; Docker (or Java 11+) for `make tla`. Details
 and per-OS notes in [ONBOARDING.md](ONBOARDING.md).
 
+## Swarm stacks: getting it running
+
+L issues are built by the `swarm` skill and delivered as a **stack of PRs**: one layer, and one
+small PR, per worker task ([ADR 0010](docs/adr/0010-swarm-delivers-a-stack.md)). How stacks
+behave: [`.agents/skills/corpus/stack/gh-stack.md`](.agents/skills/corpus/stack/gh-stack.md).
+It does not run by itself until these steps are done.
+
+**Once, for the repository** (a person, not an agent):
+- [ ] Merge the PR that introduces the stacked swarm flow into `main`.
+- [ ] Check that stacked pull requests are enabled for the repository on GitHub.
+
+**Once, on each person's machine:**
+- [ ] `gh extension install github/gh-stack`, then `gh stack --help` (needs Git 2.36+).
+- [ ] Node 22 (`node --version`); with an older Node, `make check` fails in the web tests.
+- [ ] `make setup`, then sign in to Linear with `/mcp` (Claude Code) in each new session.
+
+**Each L issue** (the agent does the rest):
+1. Ask your agent to build the issue with the swarm (`swarm` skill, main session on Opus).
+2. Approve the planner's plan: size, decisions, layer order, tasks, shared files.
+3. Review the stack layer by layer once `bash .agents/scripts/pr.sh ready-stack <top PR>`
+   prints `READY` for every layer.
+4. Merge from the bottom up, on the web or with `gh stack merge <PR>`. Only people merge;
+   the hooks block agents from it.
+
+**Before the hackathon:**
+- [ ] Do a dry run on a small L issue, end to end, up to `ready-stack`. Note in
+      `docs/field-guide/index.md` what broke. Not yet verified: tests that do not split per
+      task (a red layer), rebase conflicts in generated files, and how `gh stack link` and
+      `gh pr edit` behave in the cases the docs do not cover.
+
 ## How the guardrails work
 
 **Red-first** (`scripts/checks/red_first.py`). On a `fix/*` branch or a PR labelled `bug`, CI
@@ -55,7 +85,8 @@ against. The example: an agent fulfilling an order from a payment webhook the pr
 deliver more than once.
 
 **Hooks** (`.agents/hooks/`, tested in `tests/repo/`):
-- `bash_guard.py` blocks force-pushes and deletions of `main`, `dev` and `master`, and merges into `main`.
+- `bash_guard.py` blocks force-pushes and deletions of `main`, `dev` and `master`, merges into
+  `main`, and `gh stack merge`.
 - `ruff_on_edit.py` formats each Python file an agent edits and reports the remaining lint.
 - `ready_claim_gate.py` sends back a final message calling a PR ready unless
   `.agents/scripts/pr.sh ready N` printed `READY #N` in that turn.
