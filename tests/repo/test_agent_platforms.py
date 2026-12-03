@@ -7,7 +7,9 @@ AGENTS.md. These tests fail when an adapter stops pointing at .agents/.
 """
 
 import json
+import os
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -57,6 +59,48 @@ def test_codex_hooks_run_the_same_guard_and_formatter() -> None:
     assert ".agents/hooks/ruff_on_edit.py" in post
     assert "--codex" in post
     assert all((ROOT / s).is_file() for s in _hook_scripts(hooks))
+
+
+# What Devin CLI sends a PreToolUse hook for a shell command, recorded from a real session
+# (ICK-8). Devin loads .claude/settings.json hooks but keeps their `Bash` matcher, which never
+# matches its shell tool `exec`, so the guard needs its own Devin entry.
+DEVIN_EXEC_PAYLOAD = {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "exec",
+    "tool_input": {"command": "python3 -c \"print('git push --dry-run')\""},
+    "session_id": "test",
+}
+
+
+def _devin_exec_hooks() -> list[str]:
+    config = json.loads((ROOT / ".devin" / "hooks.v1.json").read_text(encoding="utf-8"))
+    return [
+        hook["command"]
+        for entry in config["PreToolUse"]
+        if re.search(entry.get("matcher", ".*"), "exec")
+        for hook in entry["hooks"]
+    ]
+
+
+def test_devin_runs_the_guard_on_its_exec_tool() -> None:
+    assert any(".agents/hooks/bash_guard.py" in command for command in _devin_exec_hooks())
+
+
+def test_devin_guard_blocks_with_the_payload_devin_sends() -> None:
+    env = {**os.environ, "DEVIN_PROJECT_DIR": str(ROOT), "CLAUDE_PROJECT_DIR": str(ROOT)}
+    guards = [c for c in _devin_exec_hooks() if ".agents/hooks/bash_guard.py" in c]
+    assert guards
+    for command in guards:
+        result = subprocess.run(
+            ["bash", "-c", command],
+            input=json.dumps(DEVIN_EXEC_PAYLOAD),
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=ROOT,
+            check=False,
+        )
+        assert result.returncode == 2, result.stdout + result.stderr
 
 
 def test_codex_kiro_and_claude_declare_the_same_mcp_servers() -> None:
