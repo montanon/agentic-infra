@@ -1,4 +1,27 @@
 #!/usr/bin/env bash
-# Fast gate before every push (installed by `make setup`). Skip once with: git push --no-verify
+# Gate before every push (installed by `make setup`).
+#
+# 1. Refuse any push that updates or deletes main, dev or master: those change only through a
+#    pull request. A branch made with `git switch -c <b> origin/main` tracks main, so a plain
+#    `git push` or an editor's Sync button would otherwise land on it (ICK-7).
+# 2. Run the fast checks. Skip once with: git push --no-verify (never to bypass step 1).
 set -euo pipefail
+
+refused=()
+# Git sends one line per ref: <local ref> <local sha> <remote ref> <remote sha>
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main | refs/heads/dev | refs/heads/master) refused+=("${remote_ref#refs/heads/}") ;;
+  esac
+done
+
+if [ "${#refused[@]}" -gt 0 ]; then
+  {
+    echo "pre-push: refusing to push to ${refused[*]}: it changes only through a pull request."
+    echo "  Push your work to a branch and open a PR:  git push -u origin HEAD:<feat|fix>/<issue>-slug"
+    echo "  Does this branch track main? Check with:  git rev-parse --abbrev-ref @{upstream}"
+  } >&2
+  exit 1
+fi
+
 make -s check-fast
