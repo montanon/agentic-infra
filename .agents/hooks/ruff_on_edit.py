@@ -9,7 +9,8 @@ remains is printed for the edited files only.
 Two runtimes call this one script; only the payload and the reporting channel differ:
 
 - Claude Code sends ``tool_input.file_path``. Exit 2 on PostToolUse does not undo or block the
-  edit (it already ran); it is the code that shows stderr to Claude.
+  edit (it already ran); it is the code that shows stderr to Claude. Devin CLI sends the same
+  field from its ``write`` and ``edit`` tools (``.devin/hooks.v1.json``).
 - Codex (``--codex``) sends ``apply_patch`` with the patch text in ``tool_input.command`` and no
   file path, so the edited files are read from the patch's ``Add File`` / ``Update File`` /
   ``Move to`` headers, relative to the payload ``cwd``. Exit 2 there turns the already-applied
