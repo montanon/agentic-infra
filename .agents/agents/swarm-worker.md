@@ -13,7 +13,9 @@ Before you start: read `AGENTS.md`, `docs/field-guide/index.md` and the rules in
 
 How to work:
 
-1. Create your branch `swarm/<issue>-<task-id>` from the commit you were given.
+1. If you were given a worktree path, `cd` there first and run every command inside it; never
+   switch branches in another checkout. Create your branch `swarm/<issue>-<task-id>` from the
+   commit you were given.
 2. Change only the files listed in your task. If you need to change another file, stop and
    report it in the handoff under "Deviations" or "Out-of-scope findings" instead.
 3. Make the acceptance tests named in your task pass. Write any extra test the instructions

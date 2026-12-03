@@ -1,0 +1,14 @@
+{
+  "PreToolUse": [
+    {
+      "matcher": "^exec$",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "python3 \"$DEVIN_PROJECT_DIR/.agents/hooks/bash_guard.py\"",
+          "timeout": 60
+        }
+      ]
+    }
+  ]
+}
