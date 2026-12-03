@@ -29,7 +29,9 @@ We will build L issues with the `swarm` skill. The main session plans on Opus wi
 calls the neutral `swarm-reconciler` only on a conflict. Two read-only review lenses
 (`review-diff`, `review-codebase`) look at the result before a human. S and M issues stay with one
 agent (`implement-issue`). One issue is still one branch and one PR, merged by a person (at
-the hackathon, its author, once `pr.sh ready` passes); agents never merge.
+the hackathon, its author, once `pr.sh ready` passes); agents never merge. (Amended by
+ADR-0010: a swarm issue now ships as a stack of PRs, one layer per task, instead of one
+integration branch.)
 
 The agent definitions live once in `.agents/agents/`, with a `model` alias (`opus`,
 `sonnet`, `haiku`). Claude Code reads them through the `.claude/agents` link, Devin CLI reads
