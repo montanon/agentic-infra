@@ -160,6 +160,29 @@ def test_gh_pr_merge_with_an_unresolvable_base_fails_closed() -> None:
     assert _refusal("gh pr merge 3226 --merge", base=None)
 
 
+# `gh stack merge` lands every layer up to the chosen PR in the stack's trunk (ADR-0010).
+STACK_MERGES = [
+    "gh stack merge",
+    "gh stack merge 42 --squash",
+    "gh stack merge --yes --rebase",
+    "gh -R o/r stack merge 42",
+    "gs merge",
+    "cd web && gh stack merge 3",
+]
+
+
+@pytest.mark.parametrize("command", STACK_MERGES)
+def test_gh_stack_merge_is_always_blocked(command: str) -> None:
+    assert _refusal(command, base="dev"), command
+
+
+@pytest.mark.parametrize(
+    "command", ["gh stack view", "gh stack submit --open", "gh stack sync", "gh stack rebase --upstack"]
+)
+def test_other_gh_stack_commands_pass(command: str) -> None:
+    assert _refusal(command) is None, command
+
+
 API_MERGES = [
     "gh api -X PUT repos/o/r/pulls/12/merge -f merge_method=merge",
     "gh api --method PUT repos/o/r/pulls/12/merge-async",
@@ -281,6 +304,8 @@ def test_settings_wire_both_hooks_and_ask_for_merges() -> None:
     ask = settings["permissions"]["ask"]
     assert "Bash(gh pr merge *)" in ask
     assert "Bash(gh api */merge*)" in ask
+    assert "Bash(gh stack merge*)" in ask
+    assert "Bash(gh * stack merge *)" in ask
 
 
 # --- PostToolUse ruff hook --------------------------------------------------------------

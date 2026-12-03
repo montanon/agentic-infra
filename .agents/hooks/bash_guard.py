@@ -19,8 +19,9 @@ a commit message. A push is destructive when it forces (``-f`` in any short-flag
 Merges: ``gh pr merge`` of a PR whose base is ``main`` (resolved with ``gh pr view``; an
 unresolvable base is refused), ``gh api`` writes to a PR's ``/merge`` or ``/merge-async``
 endpoint and the GraphQL merge mutations (which bypass ``gh pr merge``), and ``/merges``
-(branch merge) writes into ``main``. Every other merge is an ``ask`` rule in
-``.claude/settings.json``.
+(branch merge) writes into ``main``. ``gh stack merge`` (and its ``gs merge`` alias) is
+always refused: it lands every layer of a stack in the stack's trunk, whatever the top PR's
+base. Every other merge is an ``ask`` rule in ``.claude/settings.json``.
 
 Stdlib only; runs under any ``python3``.
 """
@@ -497,10 +498,18 @@ def _merges_bases(args: list[str], cwd: str | None) -> list[str | None]:
     return out
 
 
+_STACK_MERGE = "merging a stack lands every layer below the chosen PR in its trunk: a person merges it (ADR-0010)"
+
+
 def merge_refusal(argv: list[str], pr_base: BaseFn, cwd: str | None = None) -> str | None:
+    # `gs` is the wrapper `gh stack alias` installs for `gh stack`.
+    if argv and Path(argv[0]).name == "gs" and argv[1:2] == ["merge"]:
+        return _STACK_MERGE
     gflags, rest = _gh_subcommand(argv)
     if not rest:
         return None
+    if rest[:2] == ["stack", "merge"]:
+        return _STACK_MERGE
     if rest[:2] == ["pr", "merge"]:
         args = rest[2:]
         selector = [a for a in args if not a.startswith("-")][:1]
