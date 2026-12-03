@@ -68,7 +68,7 @@ Run the tests for what you changed first (`uv run pytest tests/test_items.py -q`
 
 | # | Rule | Enforced by |
 |---|---|---|
-| 1 | **Never merge, never push to `main`, never force-push a shared branch.** A human merges | `.agents/hooks/bash_guard.py`; merge commands need approval in `.claude/settings.json` |
+| 1 | **Never merge, never push to `main`, never force-push a shared branch.** A human merges | `.agents/hooks/bash_guard.py`; `.githooks/pre-push` refuses pushes to `main`, `dev` and `master`; merge commands need approval in `.claude/settings.json` |
 | 2 | **"Ready" means `pr.sh ready N` printed `READY #N` in this turn.** Otherwise say what is still open | `.agents/hooks/ready_claim_gate.py` |
 | 3 | **Red first for every bug fix**: the reproducing test fails before the fix (ADR 0005). Branch `fix/<issue-id>-slug` or label the PR `bug` | CI job `red-first` |
 | 4 | **No secrets, customer data or internal URLs in the repository.** Config comes from `.env` (git-ignored; template `.env.sample`). Never read or print `.env` | CI job `gitleaks`; `.claude/settings.json` denies reading `.env` |

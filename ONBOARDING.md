@@ -118,7 +118,7 @@ red-first check rejecting a weak test, then passing on a test that reproduces th
 1. In Linear, pick an issue assigned to you (or ask for one) and move it to In Progress.
 2. Ask your agent: "Implement ASI-NN" (it loads `implement-issue`), or do it yourself:
    ```bash
-   git fetch origin && git switch -c feat/asi-nn-short-slug origin/main
+   git fetch origin && git switch --no-track -c feat/asi-nn-short-slug origin/main
    # write the test, see it fail, make it pass
    make check
    git push -u origin HEAD

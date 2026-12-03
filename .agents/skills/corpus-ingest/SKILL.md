@@ -106,7 +106,7 @@ uv run python scripts/checks/corpus_check.py   # headers, dates, links, every fi
 make check                                        # everything else
 ```
 
-Then a branch and PR as for code (`git switch -c docs/corpus-<topic> origin/main`), with the
+Then a branch and PR as for code (`git switch --no-track -c docs/corpus-<topic> origin/main`), with the
 PR body listing: questions now answered, sources used, what changed in existing files and
 any conflict left open. Bring it to READY with `ship`.
 

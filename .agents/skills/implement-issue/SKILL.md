@@ -18,8 +18,8 @@ description: Implement one Linear issue end-to-end, from branch to a pull reques
 ## 2. Branch
 
 ```bash
-git fetch origin && git switch -c feat/TEAM-123-short-slug origin/main   # features
-git switch -c fix/TEAM-123-short-slug origin/main                         # bugs (red-first CI runs on fix/*)
+git fetch origin && git switch --no-track -c feat/TEAM-123-short-slug origin/main   # features
+git switch --no-track -c fix/TEAM-123-short-slug origin/main                         # bugs (red-first CI runs on fix/*)
 ```
 
 The issue id in the branch name makes Linear link the branch and PR automatically. Do **not** use

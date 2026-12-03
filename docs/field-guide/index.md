@@ -17,6 +17,8 @@ handoff; a human approves them in a PR. One line each: the trap, then what to do
 - A new worktree has no `.env` and no `node_modules`: Claude Code copies what
   `.worktreeinclude` lists; otherwise `cp ../<main checkout>/.env .` and `cd web && npm ci`.
 - Inside a worktree, `HEAD` is that worktree's checkout: resolve refs to SHAs before entering it.
+- `git switch -c <b> origin/main` makes `<b>` track `main`, so a plain `git push` lands on `main`:
+  branch with `--no-track` and push with `git push -u origin HEAD`.
 
 ## Swarm
 - Workers branch from the commit that holds their task's failing acceptance tests, not from `main`.
