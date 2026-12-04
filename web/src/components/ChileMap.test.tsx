@@ -1,141 +1,26 @@
 import { act } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ChileMap } from "@/components/ChileMap";
 import { CHILE_FLY_WAYPOINTS, INITIAL_PITCH, MIN_ZOOM, TERRAIN_SOURCE_ID } from "@/map/mapStyle";
+import { COLOR_RELIEF_LAYER_ID, HILLSHADE_LAYER_ID, HILLSHADE_SOURCE_ID } from "@/map/relief";
 
-type Handler = (event: unknown) => void;
+import { FakeMap, FakeNavigationControl, instances } from "@/test/fakeMaplibre";
 
-interface FakeFlyToOptions {
-  center: [number, number];
-  zoom: number;
-  pitch: number;
-}
-
-// jsdom has no WebGL: the tests drive a fake Map and assert on the component's
-// states and calls, never on rendered tiles. The fake resolves `moveend`
-// synchronously, which keeps the scripted tour fast and deterministic.
-const { FakeMap, FakeLngLat, FakeNavigationControl, instances } = vi.hoisted(() => {
-  class FakeMap {
-    static instances: FakeMap[] = [];
-    /** When set, the next construction throws this error (e.g. no WebGL). */
-    static failWith: Error | null = null;
-
-    readonly options: Record<string, unknown>;
-    private handlers = new Map<string, Handler[]>();
-    removed = false;
-    sources = new Map<string, unknown>();
-    terrain: unknown;
-    sky: unknown;
-    projection: unknown;
-    callOrder: string[] = [];
-    flyToCalls: FakeFlyToOptions[] = [];
-
-    constructor(options: Record<string, unknown>) {
-      const err = FakeMap.failWith;
-      FakeMap.failWith = null;
-      if (err) throw err;
-      this.options = options;
-      FakeMap.instances.push(this);
-    }
-
-    on(type: string, handler: Handler): this {
-      const list = this.handlers.get(type) ?? [];
-      list.push(handler);
-      this.handlers.set(type, list);
-      return this;
-    }
-
-    once(type: string, handler: Handler): this {
-      const wrapped: Handler = (event) => {
-        this.off(type, wrapped);
-        handler(event);
-      };
-      return this.on(type, wrapped);
-    }
-
-    off(type: string, handler: Handler): this {
-      const list = this.handlers.get(type) ?? [];
-      this.handlers.set(
-        type,
-        list.filter((h) => h !== handler)
-      );
-      return this;
-    }
-
-    controls: unknown[] = [];
-
-    addControl(control: unknown): this {
-      this.controls.push(control);
-      return this;
-    }
-
-    addSource(id: string, source: unknown): this {
-      this.sources.set(id, source);
-      this.callOrder.push("addSource");
-      return this;
-    }
-
-    setTerrain(terrain: unknown): this {
-      this.terrain = terrain;
-      return this;
-    }
-
-    setSky(sky: unknown): this {
-      this.sky = sky;
-      return this;
-    }
-
-    setProjection(projection: unknown): this {
-      this.projection = projection;
-      return this;
-    }
-
-    fitBounds(): this {
-      this.callOrder.push("fitBounds");
-      this.emit("moveend");
-      return this;
-    }
-
-    flyTo(options: FakeFlyToOptions): this {
-      this.callOrder.push("flyTo");
-      this.flyToCalls.push(options);
-      this.emit("moveend");
-      return this;
-    }
-
-    remove(): void {
-      this.removed = true;
-    }
-
-    emit(type: string, event?: unknown): void {
-      for (const handler of [...(this.handlers.get(type) ?? [])]) handler(event);
-    }
-  }
-
-  class FakeLngLat {
-    constructor(
-      readonly lng: number,
-      readonly lat: number
-    ) {}
-  }
-
-  class FakeNavigationControl {
-    constructor(readonly options: Record<string, unknown>) {}
-  }
-
-  return { FakeMap, FakeLngLat, FakeNavigationControl, instances: FakeMap.instances };
+// `vi.mock` is hoisted above the imports, so the fake is pulled in from inside the factory
+// rather than referenced from module scope.
+vi.mock("maplibre-gl", async () => {
+  const fake = await import("@/test/fakeMaplibre");
+  return {
+    Map: fake.FakeMap,
+    LngLat: fake.FakeLngLat,
+    NavigationControl: fake.FakeNavigationControl,
+    setWorkerUrl: vi.fn(),
+  };
 });
 
-vi.mock("maplibre-gl", () => ({
-  Map: FakeMap,
-  LngLat: FakeLngLat,
-  NavigationControl: FakeNavigationControl,
-  setWorkerUrl: vi.fn(),
-}));
-
-function lastMap(): InstanceType<typeof FakeMap> {
+function lastMap(): FakeMap {
   const map = instances[instances.length - 1];
   if (!map) throw new Error("expected the component to construct a map");
   return map;
@@ -206,6 +91,130 @@ describe("ChileMap", () => {
     expect(map.projection).toEqual({ type: "globe" });
     expect(onMapReady).toHaveBeenCalledWith(map);
     expect(screen.getByRole("button", { name: "Fly Chile" })).toBeInTheDocument();
+  });
+
+  it("shades the terrain from a DEM source of its own, under the basemap's buildings", () => {
+    render(<ChileMap />);
+    const map = lastMap();
+    act(() => {
+      map.emit("load");
+    });
+
+    // A shared source makes MapLibre warn and lowers render quality.
+    expect(map.sources.get(HILLSHADE_SOURCE_ID)).toMatchObject({ type: "raster-dem" });
+    expect(HILLSHADE_SOURCE_ID).not.toBe(TERRAIN_SOURCE_ID);
+    // Tint first, shading over it, both under "building".
+    expect(map.addedLayers.map((entry) => entry.layer.id)).toEqual([
+      COLOR_RELIEF_LAYER_ID,
+      HILLSHADE_LAYER_ID,
+    ]);
+    expect(map.addedLayers.every((entry) => entry.before === "building")).toBe(true);
+  });
+
+  it("hides and restores the relief layers from the toggle, without rebuilding the map", () => {
+    render(<ChileMap />);
+    const map = lastMap();
+    act(() => {
+      map.emit("load");
+    });
+    const built = instances.length;
+    const toggle = screen.getByRole("checkbox", { name: /shaded relief/i });
+
+    fireEvent.click(toggle);
+    expect(map.layoutCalls.filter((c) => c.value === "none").map((c) => c.id)).toEqual([
+      COLOR_RELIEF_LAYER_ID,
+      HILLSHADE_LAYER_ID,
+    ]);
+
+    fireEvent.click(toggle);
+    expect(map.layoutCalls.at(-1)).toMatchObject({ value: "visible" });
+    // Re-styling the live map, not tearing it down and loading every tile again.
+    expect(instances.length).toBe(built);
+    expect(map.removed).toBe(false);
+  });
+
+  it("re-shades through a paint property when the intensity changes", () => {
+    render(<ChileMap />);
+    const map = lastMap();
+    act(() => {
+      map.emit("load");
+    });
+
+    fireEvent.change(screen.getByRole("slider", { name: /intensity/i }), {
+      target: { value: "0.9" },
+    });
+
+    expect(map.paintCalls.at(-1)).toEqual({
+      id: HILLSHADE_LAYER_ID,
+      name: "hillshade-exaggeration",
+      value: 0.9,
+    });
+  });
+
+  it("reads the camera back out after a move, so the invisible constrain can be seen", async () => {
+    render(<ChileMap />);
+    const map = lastMap();
+    act(() => {
+      map.emit("load");
+    });
+
+    expect(screen.queryByTestId("camera-readout")).not.toBeInTheDocument();
+    act(() => {
+      map.emit("move");
+    });
+
+    const readout = await screen.findByTestId("camera-readout");
+    expect(readout).toHaveTextContent("6.23");
+    expect(readout).toHaveTextContent("-70.669, -33.449");
+    expect(readout).not.toHaveTextContent("clamped");
+  });
+
+  it("says so when the constrain is holding the centre against an edge", async () => {
+    render(<ChileMap />);
+    const map = lastMap();
+    act(() => {
+      map.emit("load");
+    });
+
+    // The east edge of CHILE_BOUNDS: dragging further does nothing and the map looks stuck.
+    map.camera = { ...map.camera, lng: -66, zoom: MIN_ZOOM };
+    act(() => {
+      map.emit("move");
+    });
+
+    const readout = await screen.findByTestId("camera-readout");
+    expect(readout).toHaveTextContent("clamped");
+    expect(readout).toHaveTextContent("floor");
+  });
+
+  it("coalesces a burst of move events into one read, so dragging does not thrash", async () => {
+    render(<ChileMap />);
+    const map = lastMap();
+    act(() => {
+      map.emit("load");
+    });
+
+    // A drag fires `move` continuously; reading the camera per event would re-render on top
+    // of the terrain's own render loop.
+    act(() => {
+      for (let i = 0; i < 20; i++) map.emit("move");
+    });
+    expect(map.cameraReads).toBe(0);
+
+    await screen.findByTestId("camera-readout");
+    expect(map.cameraReads).toBe(1);
+  });
+
+  it("stops listening for moves when it unmounts", () => {
+    const { unmount } = render(<ChileMap />);
+    const map = lastMap();
+    act(() => {
+      map.emit("load");
+    });
+
+    unmount();
+    // A `move` arriving during teardown must not reach a component that is gone.
+    expect(map.listenerCount("move")).toBe(0);
   });
 
   it("shows an explicit error when the basemap fails before load", () => {
