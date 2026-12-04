@@ -1,6 +1,6 @@
 ---
 name: review-codebase
-description: Reviews a swarm branch by reading the resulting code as a whole, not the diff, looking for duplication, contradictions with existing code and ADRs, and split decisions between parts. Read-only; returns findings with failure scenarios. One of two uncorrelated review lenses in the `swarm` skill.
+description: Reviews a branch by reading the resulting code as a whole, not the diff, looking for duplication, contradictions with existing code and ADRs, and split decisions between parts. Read-only; returns findings with failure scenarios. The second, wider lens, for work split across tasks or layers; `review-diff` is the one every change gets (ADR-0012).
 model: claude-opus-5.5
 resources:
   - skill://.agents/skills/*/SKILL.md

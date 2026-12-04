@@ -1,6 +1,6 @@
 ---
 name: review-diff
-description: Reviews a swarm branch by reading only the diff and the issue's acceptance criteria, with no knowledge of how the code was written. Read-only; returns findings with failure scenarios. One of two uncorrelated review lenses in the `swarm` skill.
+description: Reviews a branch by reading only the diff and the issue's acceptance criteria, with no knowledge of how the code was written. Read-only; returns findings with failure scenarios. The review lens every change gets before hand-over (ADR-0012), and one of two uncorrelated lenses in the `swarm` skill.
 model: claude-sonnet-5.5
 resources:
   - skill://.agents/skills/*/SKILL.md
