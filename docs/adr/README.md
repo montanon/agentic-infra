@@ -14,4 +14,5 @@
 | [0009](0009-multi-agent-roles-and-models.md) | Build issues with a planner, workers and review lenses, one model per role | Accepted |
 | [0010](0010-swarm-delivers-a-stack.md) | Deliver a swarm issue as a stack of pull requests, one layer per task | Accepted |
 | [0011](0011-dev-integration-main-release.md) | Integrate in `dev`; release to `main` only through a `dev → main` pull request | Accepted |
+| [0012](0012-review-lens-on-every-change.md) | Run an independent review lens on every change, not only swarm issues | Accepted |
 <!-- adr-index:end -->

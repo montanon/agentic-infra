@@ -28,12 +28,12 @@ The repository is **public under MIT**: everything you commit is published.
 |---|---|---|
 | Shape a rough idea into an epic | `shape-epic` | a project |
 | Split the epic into one-PR issues | `split-issues` | issues, ordered |
-| Implement one issue, test-first | `implement-issue` | In Progress → In Review |
+| Implement one issue, test-first, then an independent lens reviews it | `implement-issue` | In Progress → In Review |
 | Build an L issue with a planner, workers and review lenses | `swarm` | In Progress → In Review |
 | Fix a bug, failing test first | `red-test-fix` | label `Bug` |
 | Record a decision that is expensive to reverse | `adr` | linked |
 | Model retries, duplicates or concurrency on money or state | `tla-spec` | linked |
-| Review a pull request | `review-pr` | |
+| Review a pull request by hand | `review-pr` | |
 | Bring a PR to the hand-over gate | `ship` | In Review |
 | Research how others solve a task before doing it, with sources | `research-first` | brief commented |
 | Look up the event, sponsors, SEIA or stack | `corpus` | |
@@ -88,6 +88,9 @@ A change is done when all of these hold:
 - [ ] `make check` passes locally; the PR's CI is green.
 - [ ] API change → `make gen-api` output committed. Model change → migration committed.
 - [ ] Hard-to-reverse decision → ADR written and indexed.
+- [ ] An independent lens has read it: the `review-diff` subagent ran on the branch, whatever the
+      issue's size, and its findings are fixed or answered in the PR body (ADR-0012). You wrote
+      it, so you do not review it; run the lens without waiting to be asked.
 - [ ] `bash .agents/scripts/pr.sh ready N` printed `READY #N`; the Linear issue is In Review with
       the PR linked.
 
@@ -176,7 +179,7 @@ confidence when you answer. When it is missing or stale, use `corpus-ingest`.
 | `docs/adr/` | Decisions (`docs/adr/template.md` to start one) |
 | `docs/handoffs/` | Session hand-offs |
 | `.agents/skills/`, `.agents/rules/` | Skills (workflow and `corpus`) and path-scoped rules |
-| `.agents/agents/` | Subagents for `swarm` (planner, worker, reconciler, review lenses), one model each |
+| `.agents/agents/` | Subagents, one model each: the `review-diff` lens every change gets, plus `swarm`'s planner, workers, reconciler and wider lens |
 | `docs/field-guide/index.md` | The team's short list of traps, read at session start |
 | `.agents/hooks/`, `.agents/scripts/pr.sh` | Hook scripts and the PR helper, shared by every tool |
 | `.mcp.json`, `.codex/config.toml` | Linear MCP for Claude Code and Codex (each person signs in) |
