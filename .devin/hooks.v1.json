@@ -22,5 +22,17 @@
         }
       ]
     }
+  ],
+  "Stop": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "python3 \"$DEVIN_PROJECT_DIR/.agents/hooks/ready_claim_gate.py\"",
+          "timeout": 30
+        }
+      ]
+    }
   ]
 }
