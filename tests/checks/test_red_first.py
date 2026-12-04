@@ -1,5 +1,6 @@
 """The red-first check accepts a fix whose test fails on the old code and rejects one whose test passes."""
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -48,7 +49,21 @@ def test_docs_only_passes() -> None:
 
 
 def _git(cwd: Path, *args: str) -> None:
-    subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
+    # Strip GIT_*: inside a git hook, GIT_DIR points at this repo and would hijack fixture repos.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True)
+
+
+def test_temp_repo_init_ignores_leaked_git_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Git exports GIT_DIR into hooks; `git init` for a temp repo must still create it."""
+    gitdir = subprocess.run(
+        ["git", "rev-parse", "--absolute-git-dir"], cwd=ROOT, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    monkeypatch.setenv("GIT_DIR", gitdir)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    assert (repo / ".git").is_dir()
 
 
 def _repo(tmp_path: Path, test_body: str) -> Path:
