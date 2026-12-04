@@ -1,5 +1,6 @@
 """Shared fixtures: an in-memory database per test and an HTTP client wired to it. No network."""
 
+import os
 from collections.abc import Iterator
 
 import pytest
@@ -11,6 +12,14 @@ from sqlalchemy.pool import StaticPool
 from app.db.models import Base
 from app.db.session import get_session
 from app.main import create_app
+
+
+@pytest.fixture(autouse=True)
+def _clean_git_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Git exports GIT_DIR (and friends) to hooks; without this, a test running under
+    `git push` would have its fixture gits operate on this repo instead of temp dirs."""
+    for name in [k for k in os.environ if k.startswith("GIT_")]:
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture
