@@ -57,7 +57,7 @@ Load a skill before doing what it covers; follow it instead of improvising.
 | `make tla` | Model-check the TLA+ specs (Docker) |
 | `make adr-index` | Regenerate the ADR index after adding an ADR |
 | `make link-agents` | Recreate the `.claude/` and `.kiro/` links into `.agents/` |
-| `make sync-agents` | Regenerate Kiro's subagents in `.kiro/agents/` after editing `.agents/agents/` |
+| `make sync-agents` | Regenerate Kiro's subagents and Devin's `.devin/rules/` after editing `.agents/` |
 | `bash .agents/scripts/pr.sh ready N` | The hand-over gate for PR `N` |
 | `bash .agents/scripts/pr.sh ready-stack N` | The gate on every layer of the stack whose top PR is `N` |
 
@@ -118,8 +118,8 @@ Then stop: a human reviews and merges.
 
 ## 8. Code conventions
 
-Path-scoped rules load automatically in Claude Code when you touch matching files; other agents
-should read them directly:
+Path-scoped rules load automatically in Claude Code, and in Devin CLI through the generated
+`.devin/rules/` globs (`make sync-agents`); other agents should read them directly:
 
 | Rule file | Applies to |
 |---|---|
@@ -187,18 +187,19 @@ confidence when you answer. When it is missing or stale, use `corpus-ingest`.
 |---|---|---|---|
 | Claude Code | `CLAUDE.md` imports this file | `.claude/skills` → `.agents/skills` | `.claude/settings.json` runs `.agents/hooks/` |
 | Codex | `AGENTS.md` | `.agents/skills` (native) | `.codex/hooks.json` runs `.agents/hooks/` |
-| Devin (CLI, cloud) | `AGENTS.md` (first 16 KiB injected) | `.agents/skills`; subagents in `.agents/agents` | CLI: `.devin/hooks.v1.json` (the guard on `exec`, ruff on `edit`/`write`) and the other hooks in `.claude/settings.json` |
+| Devin (CLI, cloud) | `AGENTS.md` (first 16 KiB injected); rules via generated `.devin/rules/` globs | `.agents/skills`; subagents in `.agents/agents` | CLI: `.devin/hooks.v1.json` (guard on `exec`, ruff on `edit`/`write`, ready-gate on `Stop`); field-guide via `.claude` import; permissions in `.devin/config.json` |
 | Kiro | `AGENTS.md`; `.kiro/steering/` | `.kiro/skills` → `.agents/skills`; `.kiro/agents` generated | none yet; CI enforces the gates |
 | Others | `AGENTS.md` | point the tool at `.agents/skills` if it supports skills | CI enforces the same gates |
 
-Edit skills, rules and subagents only under `.agents/` (then `make sync-agents` for Kiro); `tests/repo/test_agent_platforms.py` fails if an
+Edit skills, rules and subagents only under `.agents/` (then `make sync-agents` for Kiro and Devin); `tests/repo/test_agent_platforms.py` fails if an
 adapter stops pointing there.
 
 - **Claude Code**: `/skills` lists the skills; `/mcp` signs in to Linear.
 - **Codex**: the project config and hooks load only once you trust the project; approve the
   hooks with `/hooks`; `/skills` lists the skills.
-- **Devin**: skills and subagents load from `.agents/`; Devin Review reads `REVIEW.md`. In the
-  cloud, run the `swarm` workers as managed Devins on the Lite tier.
+- **Devin**: skills and subagents load from `.agents/`; rules load from the generated
+  `.devin/rules/` globs; Devin Review reads `REVIEW.md`. In the cloud, run the `swarm`
+  workers as managed Devins on the Lite tier.
 - **Kiro**: `/agent` lists the generated subagents; confirm their model ids with `/model`.
 - **Windows**: `make link-agents` (part of `make setup`) uses directory junctions when symlinks
   are unavailable.

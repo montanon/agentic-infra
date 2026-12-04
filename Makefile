@@ -17,8 +17,9 @@ setup: ## Install Python + web deps and the git hooks
 link-agents: ## (Re)create the .claude/ and .kiro/ links into .agents/ (junctions on Windows)
 	uv run python -m scripts.link_agents
 
-sync-agents: ## Regenerate Kiro's subagents in .kiro/agents/ from .agents/agents/
+sync-agents: ## Regenerate Kiro's subagents and Devin's rules from .agents/
 	uv run python -m scripts.sync_agents
+	uv run python -m scripts.sync_devin_rules
 
 dev-api: ## Run the API with reload on :8000
 	uv run uvicorn app.main:app --reload
@@ -67,6 +68,7 @@ contracts: ## ADRs, skills, agents, corpora, migrations, API types, swarm guards
 	uv run python scripts/checks/adr_index.py
 	uv run python scripts/checks/skills_check.py
 	uv run python -m scripts.sync_agents --check
+	uv run python -m scripts.sync_devin_rules --check
 	uv run python scripts/checks/megafile_check.py
 	uv run python scripts/checks/decision_refs_check.py
 	uv run python scripts/checks/field_guide_check.py

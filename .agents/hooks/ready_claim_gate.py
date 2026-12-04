@@ -20,6 +20,7 @@ Stdlib only; runs under any ``python3``.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -122,13 +123,7 @@ def proven_ready(records: list[dict]) -> set[str]:
     return proven
 
 
-def verdict(lines: list[str]) -> Optional[str]:
-    """The reason to send Claude back, or None to let the stop through."""
-    records = turn_records(lines)
-    claimed = claimed_prs(final_text(records))
-    if claimed is None:
-        return None
-    proven = proven_ready(records)
+def _missing_reason(claimed: set[str], proven: set[str]) -> Optional[str]:
     if not claimed:
         if proven:
             return None
@@ -145,15 +140,85 @@ def verdict(lines: list[str]) -> Optional[str]:
     )
 
 
+def verdict(lines: list[str]) -> Optional[str]:
+    """The reason to send Claude back, or None to let the stop through."""
+    records = turn_records(lines)
+    claimed = claimed_prs(final_text(records))
+    if claimed is None:
+        return None
+    return _missing_reason(claimed, proven_ready(records))
+
+
+# --- Devin CLI -------------------------------------------------------------------
+#
+# Devin's Stop payload carries no ``transcript_path``; it hands the final message in
+# ``last_assistant_message`` and the session in ``session_id``. Interactive sessions write an
+# ATIF transcript to ``~/.local/share/devin/cli/transcripts/<session_id>.json`` (steps with a
+# ``source``; tool output in ``observation.results[].content``; user turns are ``source:
+# "user"``). Headless ``devin -p`` writes no transcript, and a claim that cannot be verified
+# must let the stop through — a nudge that can never be satisfied would loop forever.
+
+DEVIN_TRANSCRIPTS = Path.home() / ".local" / "share" / "devin" / "cli" / "transcripts"
+_SESSION_ID = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def devin_transcript(session_id: str, base: Path = DEVIN_TRANSCRIPTS) -> Optional[Path]:
+    if not _SESSION_ID.fullmatch(session_id):
+        return None
+    path = base / f"{session_id}.json"
+    return path if path.is_file() else None
+
+
+def devin_turn_steps(steps: list[dict]) -> list[dict]:
+    """The steps after the last user turn."""
+    start = 0
+    for i, step in enumerate(steps):
+        if step.get("source") == "user":
+            start = i + 1
+    return steps[start:]
+
+
+def devin_proven_ready(steps: list[dict]) -> set[str]:
+    proven: set[str] = set()
+    for step in steps:
+        for result in (step.get("observation") or {}).get("results") or []:
+            content = result.get("content") if isinstance(result, dict) else result
+            texts = [content] if isinstance(content, str) else []
+            if isinstance(content, list):
+                texts = [b["text"] for b in content if isinstance(b, dict) and isinstance(b.get("text"), str)]
+            for body in texts:
+                proven.update(READY_LINE.findall(body))
+    return proven
+
+
+def verdict_devin(payload: dict, transcripts_dir: Path = DEVIN_TRANSCRIPTS) -> Optional[str]:
+    claimed = claimed_prs(str(payload.get("last_assistant_message") or ""))
+    if claimed is None:
+        return None
+    path = devin_transcript(str(payload.get("session_id") or ""), transcripts_dir)
+    if path is None:
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    steps = data.get("steps") if isinstance(data, dict) else None
+    if not isinstance(steps, list):
+        return None
+    return _missing_reason(claimed, devin_proven_ready(devin_turn_steps(steps)))
+
+
 def main() -> int:
     try:
         payload = json.loads(sys.stdin.read() or "{}")
         if payload.get("stop_hook_active"):
             return 0
         path = payload.get("transcript_path")
-        if not path:
-            return 0
-        reason = verdict(Path(path).read_text(encoding="utf-8", errors="replace").splitlines())
+        if path:
+            reason = verdict(Path(path).read_text(encoding="utf-8", errors="replace").splitlines())
+        else:
+            env_dir = os.environ.get("READY_GATE_TRANSCRIPTS_DIR")
+            reason = verdict_devin(payload, Path(env_dir) if env_dir else DEVIN_TRANSCRIPTS)
     except Exception:  # a nudge must never trap a session
         return 0
     if reason:

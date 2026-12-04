@@ -123,6 +123,131 @@ def test_devin_does_not_run_the_formatter_after_a_read() -> None:
     assert not any(".agents/hooks/ruff_on_edit.py" in c for c in _devin_post_hooks("read"))
 
 
+def _devin_stop_hooks() -> list[str]:
+    config = json.loads((ROOT / ".devin" / "hooks.v1.json").read_text(encoding="utf-8"))
+    return [hook["command"] for entry in config.get("Stop", []) for hook in entry["hooks"]]
+
+
+def _devin_stop_env(tmp_path: Path) -> dict[str, str]:
+    return {
+        **os.environ,
+        "DEVIN_PROJECT_DIR": str(ROOT),
+        "READY_GATE_TRANSCRIPTS_DIR": str(tmp_path),
+    }
+
+
+def _run_devin_stop(payload: dict, tmp_path: Path) -> subprocess.CompletedProcess[str]:
+    commands = [c for c in _devin_stop_hooks() if ".agents/hooks/ready_claim_gate.py" in c]
+    assert commands
+    results = [
+        subprocess.run(
+            ["bash", "-c", c],
+            input=json.dumps(payload),
+            capture_output=True,
+            text=True,
+            env=_devin_stop_env(tmp_path),
+            cwd=ROOT,
+            check=False,
+        )
+        for c in commands
+    ]
+    return results[-1]
+
+
+# Recorded from a real Devin CLI Stop hook (ICK-16): the payload has no transcript_path; the
+# final message comes in `last_assistant_message` and interactive transcripts live under
+# ~/.local/share/devin/cli/transcripts/<session_id>.json (headless `devin -p` writes none).
+def test_devin_runs_the_ready_gate_on_stop() -> None:
+    assert _devin_stop_hooks(), "hooks.v1.json needs a Stop entry for ready_claim_gate.py"
+
+
+def test_devin_stop_passes_a_claim_with_no_transcript(tmp_path: Path) -> None:
+    payload = {
+        "hook_event_name": "Stop",
+        "stop_hook_active": False,
+        "last_assistant_message": "#21 is ready to merge.",
+        "session_id": "test-headless",
+        "prompt_id": "p",
+    }
+    result = _run_devin_stop(payload, tmp_path)
+    assert result.returncode == 0
+    assert "block" not in result.stdout
+
+
+def test_devin_stop_blocks_a_claim_without_ready(tmp_path: Path) -> None:
+    (tmp_path / "s1.json").write_text(
+        json.dumps(
+            {
+                "steps": [
+                    {"source": "user", "message": "ship it"},
+                    {"source": "agent", "observation": {"results": [{"content": "some output"}]}},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    payload = {
+        "hook_event_name": "Stop",
+        "stop_hook_active": False,
+        "last_assistant_message": "#21 is ready to merge.",
+        "session_id": "s1",
+        "prompt_id": "p",
+    }
+    result = _run_devin_stop(payload, tmp_path)
+    assert '"decision": "block"' in result.stdout
+    assert "#21" in result.stdout
+
+
+def test_devin_stop_passes_a_claim_proven_ready(tmp_path: Path) -> None:
+    (tmp_path / "s2.json").write_text(
+        json.dumps(
+            {
+                "steps": [
+                    {"source": "user", "message": "ship it"},
+                    {"source": "agent", "observation": {"results": [{"content": "checks green\nREADY #21"}]}},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    payload = {
+        "hook_event_name": "Stop",
+        "stop_hook_active": False,
+        "last_assistant_message": "#21 is ready to merge.",
+        "session_id": "s2",
+        "prompt_id": "p",
+    }
+    result = _run_devin_stop(payload, tmp_path)
+    assert result.returncode == 0
+    assert "block" not in result.stdout
+
+
+def test_devin_rules_are_generated_from_the_shared_ones() -> None:
+    from scripts import sync_devin_rules
+
+    assert sync_devin_rules.stale() == [], "run `make sync-agents`"
+
+
+def test_devin_config_denies_secrets_and_asks_on_merges() -> None:
+    config = json.loads((ROOT / ".devin" / "config.json").read_text(encoding="utf-8"))
+    deny = set(config["permissions"]["deny"])
+    ask = set(config["permissions"]["ask"])
+    assert "Read(.env)" in deny
+    assert "Read(**/.env)" in deny
+    assert "Write(**/.env.*)" in deny
+    assert "Read(secrets/**)" in deny
+    assert "Write(secrets/**)" in deny
+    assert "Exec(gh pr merge)" in ask
+    assert "Exec(gh stack merge)" in ask
+
+
+@pytest.mark.parametrize("name", ["config.local.json", "mcp_config.local.json"])
+def test_devin_local_entries_are_never_committed(name: str) -> None:
+    probe = f".devin/{name}"
+    result = subprocess.run(["git", "check-ignore", "-q", probe], cwd=ROOT, check=False)
+    assert result.returncode == 0, f"{probe} must be git-ignored"
+
+
 @pytest.mark.skipif(shutil.which("uv") is None, reason="uv is required")
 def test_devin_formatter_reports_lint_with_the_payload_devin_sends(tmp_path: Path) -> None:
     # Recorded from a real Devin CLI `edit` (ICK-10): same `file_path` field as Claude Code.

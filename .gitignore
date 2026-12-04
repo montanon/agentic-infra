@@ -31,3 +31,6 @@ secrets/
 # Subagent worktrees of `isolation: "worktree"` (ICK-12)
 .claude/worktrees/
 .claude_logs/
+# Devin CLI: machine-local overrides
+.devin/config.local.json
+.devin/mcp_config.local.json
