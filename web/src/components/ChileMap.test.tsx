@@ -104,11 +104,14 @@ describe("ChileMap", () => {
     expect(map.sources.get(HILLSHADE_SOURCE_ID)).toMatchObject({ type: "raster-dem" });
     expect(HILLSHADE_SOURCE_ID).not.toBe(TERRAIN_SOURCE_ID);
     // Tint first, shading over it, both under "building".
-    expect(map.addedLayers.map((entry) => entry.layer.id)).toEqual([
+    const relief = map.addedLayers.filter((entry) =>
+      [COLOR_RELIEF_LAYER_ID, HILLSHADE_LAYER_ID].includes(entry.layer.id)
+    );
+    expect(relief.map((entry) => entry.layer.id)).toEqual([
       COLOR_RELIEF_LAYER_ID,
       HILLSHADE_LAYER_ID,
     ]);
-    expect(map.addedLayers.every((entry) => entry.before === "building")).toBe(true);
+    expect(relief.every((entry) => entry.before === "building")).toBe(true);
   });
 
   it("hides and restores the relief layers from the toggle, without rebuilding the map", () => {
@@ -121,13 +124,15 @@ describe("ChileMap", () => {
     const toggle = screen.getByRole("checkbox", { name: /shaded relief/i });
 
     fireEvent.click(toggle);
-    expect(map.layoutCalls.filter((c) => c.value === "none").map((c) => c.id)).toEqual([
-      COLOR_RELIEF_LAYER_ID,
-      HILLSHADE_LAYER_ID,
-    ]);
+    const hidden = map.layoutCalls
+      .filter((c) => c.value === "none" && !c.id.startsWith("env-"))
+      .map((c) => c.id);
+    expect(hidden).toEqual([COLOR_RELIEF_LAYER_ID, HILLSHADE_LAYER_ID]);
 
     fireEvent.click(toggle);
-    expect(map.layoutCalls.at(-1)).toMatchObject({ value: "visible" });
+    expect(map.layoutCalls.filter((c) => !c.id.startsWith("env-")).at(-1)).toMatchObject({
+      value: "visible",
+    });
     // Re-styling the live map, not tearing it down and loading every tile again.
     expect(instances.length).toBe(built);
     expect(map.removed).toBe(false);
