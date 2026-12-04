@@ -69,10 +69,19 @@ Harder: one more step before hand-over on small issues, and a second opinion tha
 disagrees without being right — rule 8 of the `swarm` skill still holds, a lens never edits and
 unresolved findings go to the human rather than being argued away.
 
-To watch: **subagents running in the background have unapproved tools auto-denied**, and
-`.devin/config.json` now asks for approval on merge commands. A lens is read-only, so it should
-not hit that, but the behaviour is unverified for a background lens under Devin CLI and must be
-tested before the hackathon rather than during it.
+Measured, 2026-12-04, by running a lens both in the foreground and in the background under
+Devin CLI and asking it to report its own tool access. Two results, neither the one expected:
+
+- **A subagent has no shell**, foreground or background, whatever the `tools:` line of its file
+  in `.agents/agents/` says: it gets read and search only. The lens therefore cannot run
+  `git diff` itself, so the caller pastes the diff and the changed paths into the prompt. Both
+  `implement-issue` and `review-diff` now say so. A lens left to guess at what changed reviews
+  the files it happens to open, which is how a reviewer misses a deletion.
+- **`.devin/config.json` permissions do not reach subagents.** The main session is denied
+  `.env` (verified in ICK-16), but a lens read it on the first try, in the foreground and in
+  the background alike. The deny rules protect the agent, not the agents it spawns. Hard rule 4
+  says no agent reads `.env`; today only the top-level one is held to it. Tracked separately —
+  this ADR does not fix it, and nobody should assume a subagent is sandboxed by that file.
 
 Enforced by: review (`review-pr`), the hand-over checklist in `AGENTS.md` §5, and
 `scripts/checks/skills_check.py` for the agent definitions. Nothing mechanical can prove a lens

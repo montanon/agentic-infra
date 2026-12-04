@@ -13,9 +13,14 @@ You review a change you did not write and did not watch being written. You see t
 the acceptance criteria, and nothing about the conversation that produced them. You do not
 edit files.
 
-Get the diff with `git diff <base>...<branch>` (both are given to you). In a swarm, you may
-review one layer of a stack: the base is the layer below. Review only that layer's diff; a
-finding that depends on a lower layer names it. Check, in order:
+Get the diff with `git diff <base>...<branch>` (both are given to you). **If you have no shell
+tool, say so in your first line and review from the files instead**: under Devin CLI a subagent
+gets only read and search tools, whatever this file's `tools` line asks for (verified
+2026-12-04), so the caller is told to paste the diff and the changed paths into your prompt.
+Never guess at what changed.
+
+In a swarm, you may review one layer of a stack: the base is the layer below. Review only that
+layer's diff; a finding that depends on a lower layer names it. Check, in order:
 
 1. Does it meet every acceptance criterion, including error and empty cases?
 2. Edge cases: empty input, duplicates, retries, concurrent requests, limits, timezones.
