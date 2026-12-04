@@ -10,6 +10,7 @@ Santiago, 5-6 December 2026. Official facts from the event site and sponsor deck
 | Which tracks exist (two open, one Payku) | [tracks.md](tracks.md) |
 | Application conditions, code of conduct, judging, kickoff checklist | [rules-and-judging.md](rules-and-judging.md) |
 | What can be won, per sponsor and place? | [prizes.md](prizes.md) |
+| Impressive web visualizations for the demo: references, libraries, data sources | [visual-inspiration.md](visual-inspiration.md) |
 
 Who the organisers and sponsors are: [../sponsors/profiles.md](../sponsors/profiles.md).
 
