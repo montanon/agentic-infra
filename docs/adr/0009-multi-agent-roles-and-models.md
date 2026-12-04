@@ -31,7 +31,8 @@ calls the neutral `swarm-reconciler` only on a conflict. Two read-only review le
 agent (`implement-issue`). One issue is still one branch and one PR, merged by a person (at
 the hackathon, its author, once `pr.sh ready` passes); agents never merge. (Amended by
 ADR-0010: a swarm issue now ships as a stack of PRs, one layer per task, instead of one
-integration branch.)
+integration branch. Amended by ADR-0012: the review lenses are no longer scoped to the swarm —
+every change gets a `review-diff` lens before hand-over, whatever the issue's size.)
 
 The agent definitions live once in `.agents/agents/`, with a `model` alias (`opus`,
 `sonnet`, `haiku`). Claude Code reads them through the `.claude/agents` link, Devin CLI reads

@@ -71,6 +71,21 @@ MD
 
 Comment the PR link on the issue (`save_comment`) and move the issue to in-review.
 
-## 7. Hand over
+## 7. Review with a clean pair of eyes
+
+Every change gets an independent lens before a human sees it, whatever its size (ADR-0012):
+you wrote it, so you cannot review it. Run the `review-diff` subagent with the base, the
+branch and the issue's acceptance criteria; it reads only the diff and never edits.
+
+A subagent is stateless and sees nothing of your session, so the prompt carries the work:
+the acceptance criteria in full, the files to read, and what you already know is risky. Under
+Devin CLI it also has **no shell** (only read and search, whatever the agent file's `tools`
+line says, verified 2026-12-04), so **paste the diff and the changed paths into the prompt**
+rather than telling it to run `git diff`.
+
+For each finding: fix it (red-first if it reports a bug) or write in the PR body why not.
+A disagreement you cannot settle goes to the human, not round in circles.
+
+## 8. Hand over
 
 Run `ship` to bring the PR to the ready gate. Never merge it yourself.
