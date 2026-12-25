@@ -76,8 +76,8 @@ What each tool reads. The source is always `.agents/`:
 2. `/mcp`: sign in to Linear (the server is declared in `.mcp.json`; your own account, no token
    in the repository).
 3. `/agents`: you should see `swarm-planner` (opus), `swarm-worker` (sonnet),
-   `swarm-reconciler`, `review-diff` and `review-codebase`. A new session also shows the
-   field guide (`docs/field-guide/index.md`) in its context.
+   `swarm-reconciler`, `review-diff`, `review-codebase` and `review-design`. A new session also
+   shows the field guide (`docs/field-guide/index.md`) in its context.
 
 **Codex.** Open the repository and trust the project when asked (the project config only loads
 for trusted projects). Then `/hooks` to approve the project hooks (the push and merge guard and

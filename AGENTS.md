@@ -96,7 +96,8 @@ A change is done when all of these hold:
 - [ ] Hard-to-reverse decision → ADR written and indexed.
 - [ ] An independent lens has read it: the `review-diff` subagent ran on the branch, whatever the
       issue's size, and its findings are fixed or answered in the PR body (ADR-0012). You wrote
-      it, so you do not review it; run the lens without waiting to be asked.
+      it, so you do not review it; run the lens without waiting to be asked. A change to a screen
+      also gets `review-design`.
 - [ ] `bash .agents/scripts/pr.sh ready N` printed `READY #N`; the Linear issue is In Review with
       the PR linked.
 

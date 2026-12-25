@@ -83,6 +83,10 @@ Devin CLI it also has **no shell** (only read and search, whatever the agent fil
 line says, verified 2026-12-04), so **paste the diff and the changed paths into the prompt**
 rather than telling it to run `git diff`.
 
+If the change touches a screen or a design document, also run `review-design`. Take screenshots of the
+running app with invented data and give it their paths. Without screenshots it reviews from the code:
+say so in the PR.
+
 For each finding: fix it (red-first if it reports a bug) or write in the PR body why not.
 A disagreement you cannot settle goes to the human, not round in circles.
 

@@ -19,6 +19,7 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
 | Reconciler | `.agents/agents/swarm-reconciler.md` | sonnet | only to resolve a conflict |
 | Review lens: diff | `.agents/agents/review-diff.md` | sonnet | no |
 | Review lens: codebase | `.agents/agents/review-codebase.md` | opus | no |
+| Review lens: design | `.agents/agents/review-design.md` | sonnet | no |
 
 ## Rules
 
@@ -88,8 +89,8 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
    prints nothing, and `git diff <base> feat/<issue>-<n>-<task> | grep -E '^\+.*(noqa|type: ignore|eslint-disable)'`
    finds nothing the plan asked for. Undo any you find and fix the code instead.
 8. **Review**: one `review-diff` per layer (base: the layer below; for layer 1, the base SHA)
-   and one `review-codebase` on the top layer, all in parallel. Keep findings with a real
-   failure scenario; send each to the worker of that layer, on the layer branch; then cascade
+   and one `review-codebase` on the top layer, plus `review-design` if a layer touches a screen,
+   all in parallel. Keep findings with a real failure scenario; send each to the worker of that layer, on the layer branch; then cascade
    with `gh stack rebase --upstack` from that layer. Repeat at most twice.
 9. **Hand over** with `hand-over`:
 
