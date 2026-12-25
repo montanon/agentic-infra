@@ -81,7 +81,7 @@ Run the tests for what you changed first (`uv run pytest tests/test_items.py -q`
 | 6 | **Every model change ships with a migration**; one Alembic head | CI `contracts` (`check-migrations`) |
 | 7 | **Layers**: `app/api` → `app/services` → `app/db`; HTTP from the frontend only in `web/src/api/` | `lint-imports`; ESLint |
 | 8 | **Do not weaken a gate to pass it.** No new `noqa`, `type: ignore`, `eslint-disable` or rule ignore without a one-line reason; changing a rule needs an ADR | Review (`review-pr`) |
-| 9 | **One issue per branch and PR** (a swarm issue: one stack, one layer per task, ADR 0010). Note unrelated problems as new Linear issues | Review |
+| 9 | **One issue per branch and PR** (a swarm issue: one stack, one layer per task, ADR 0010; approved issues may enter together, section 10). Note unrelated problems as new Linear issues | Review |
 | 10 | **Facts about the event, sponsors and the SEIA come from the corpus or a cited source**, never from memory | Review; `corpus` skill |
 | 11 | **Never take over the computer you run on.** No privileged container, none with its devices (`/dev`) or with systemd inside, no virtual machine, nothing that opens a window: in one project a container closed the person's session. Test with ordinary containers and fake commands, or in CI | `.agents/hooks/bash_guard.py` for containers in a command; Review for scripts, machines and windows |
 | 12 | **Run CI as little as possible (ADR-0015)**: it takes time here, and money in a private project. Prove it and have it reviewed here first; push once, when it is finished, and again only for what CI or a review shows. Never push to try something, to save work, or to catch up with `dev` before it is your turn to enter. Skipping a check is not a way to save | Review; `tests/repo/test_ci_workflows.py` |
@@ -142,6 +142,17 @@ answer. When it is missing or stale, use `corpus-ingest`.
 
 ## 10. Several agents at once
 
+- **Work on at least three issues at the same time whenever three do not clash**: none depends on
+  another and they change different files. One subagent per issue, each with its own worktree and
+  branch from `origin/dev`; when one ends, start the next. If fewer fit, run fewer. Only one of them
+  adds migrations. Each runs one heavy command at a time and uses its own ports.
+- Then the main session hands out the issues, and plans the L ones itself. A subagent stops when its
+  work is committed and `make check` passes: it pushes nothing, starts no lens and merges nothing.
+  The main session runs the lenses, has the findings fixed, and only then pushes, opens the PR and
+  brings it to `READY`. They enter `dev` one at a time.
+- **What is approved at the same time enters in one push** (ADR-0015): the last branch merges the
+  others in, and its PR names each issue with its review. A bug fix enters alone, or `red-first`
+  proves nothing. If joining them needed more than a clean merge, a lens reads that too.
 - **One agent, one issue, one branch.** Claim the issue by moving it to In Progress and
   assigning it before you start; do not pick an issue someone else has in progress.
 - **Never commit to another agent's branch** unless its owner hands it over in Linear.
