@@ -155,9 +155,10 @@ answer. When it is missing or stale, use `corpus-ingest`.
   work is committed and `make check` passes: it pushes nothing, starts no lens and merges nothing.
   The main session runs the lenses, has the findings fixed, and only then pushes, opens the PR and
   brings it to `READY`. They enter `dev` one at a time.
-- **What is approved at the same time enters in one push** (ADR-0015): the last branch merges the
-  others in, and its PR names each issue with its review. A bug fix enters alone, or `red-first`
-  proves nothing. If joining them needed more than a clean merge, a lens reads that too.
+- **What is approved at the same time enters in one push** (ADR-0015). Approved: its review is
+  answered and it is not pushed yet. The last branch merges the others in; its PR has one `Fixes`
+  line for each issue, with its review. A bug fix enters alone, or `red-first` proves nothing. If
+  joining them needed more than a clean merge, a lens reads that too.
 - **One agent, one issue, one branch.** Claim the issue by moving it to In Progress and
   assigning it before you start; do not pick an issue someone else has in progress.
 - **Never commit to another agent's branch** unless its owner hands it over in Linear.

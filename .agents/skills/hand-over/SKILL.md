@@ -11,7 +11,8 @@ calls a PR "ready" without a passing gate this turn is sent back (`ready_claim_g
 
 Each push starts CI (ADR-0015). Before pushing: the lens has read the branch, `make check` passes
 here, and it is this PR's turn to enter, so that it does not fall behind again. One push takes all
-that this PR has pending, and other issues only if they are approved.
+that this PR has pending, and other issues only if they are approved: their review is answered and
+they are not pushed yet. The PR body has one `Fixes` line for each issue.
 
 ## Loop
 

@@ -20,9 +20,10 @@ is also **money**: GitHub charges each job rounded up to the minute once the fre
 - **Prove here, review here, push once.** The lens (ADR-0012) reads the branch before it is pushed, not after.
   `make check` and the commands that `implement-issue` names have almost all that CI has. A branch catches up with
   `dev` when it is its turn to enter.
-- **What is approved at the same time enters in one push.** The last branch merges the others in. Its pull request names
-  each issue and what its review found, and each keeps its own commits. It is an exception to one issue for each pull
-  request, only for issues that were built and reviewed apart.
+- **What is approved at the same time enters in one push.** Approved means that its review is answered and it is not
+  pushed yet. The last branch merges the others in. Its pull request has one `Fixes` line for each issue and says what
+  its review found, and each keeps its own commits. It is an exception to one issue for each pull request, only for
+  issues that were built and reviewed apart.
   - A bug fix enters alone: together with others, `red-first` would be skipped, or would be red because of their tests
     (ADR-0005).
   - If joining them needed more than a clean merge, a lens reads what was changed.
