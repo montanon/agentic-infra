@@ -13,6 +13,12 @@ ROOT = Path(__file__).resolve().parents[2]
 BUGGY = "def add(a: int, b: int) -> int:\n    return a - b\n"
 FIXED = "def add(a: int, b: int) -> int:\n    return a + b\n"
 REPRODUCES = "from calc import add\n\n\ndef test_add() -> None:\n    assert add(2, 2) == 4\n"
+NEEDS_THE_PACKAGES = """from pathlib import Path
+
+
+def test_packages() -> None:
+    assert (Path("web") / "node_modules" / "a-package").is_dir()
+"""
 TOO_WEAK = "from calc import add\n\n\ndef test_add() -> None:\n    assert add(2, 0) == 2\n"
 
 
@@ -72,6 +78,8 @@ def _repo(tmp_path: Path, test_body: str) -> Path:
     _git(repo, "init", "-q", "-b", "main")
     _git(repo, "config", "user.email", "t@example.invalid")
     _git(repo, "config", "user.name", "t")
+    (repo / "web").mkdir()
+    (repo / "web" / "package.json").write_text("{}\n")
     (repo / "calc.py").write_text(BUGGY)
     (repo / "pyproject.toml").write_text('[tool.pytest.ini_options]\npythonpath = ["."]\n')
     _git(repo, "add", ".")
@@ -99,4 +107,15 @@ def test_reproducing_test_is_red_on_base(tmp_path: Path, monkeypatch: pytest.Mon
 def test_test_that_passes_on_base_is_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     code, msgs = _run(_repo(tmp_path, TOO_WEAK), monkeypatch)
     assert code == 1
+    assert "PASS on the base" in msgs[0]
+
+
+def test_a_python_test_that_needs_the_node_packages_has_them_on_base(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without them it would fail for want of a folder, and that would be read as a reproduced bug."""
+    repo = _repo(tmp_path, NEEDS_THE_PACKAGES)
+    (repo / "web" / "node_modules" / "a-package").mkdir(parents=True)
+    code, msgs = _run(repo, monkeypatch)
+    assert code == 1, msgs
     assert "PASS on the base" in msgs[0]
