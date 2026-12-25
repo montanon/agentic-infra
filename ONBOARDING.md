@@ -45,7 +45,7 @@ merge at a time. Expect some 10 minutes of checks here and another 12 in CI for 
 gh repo clone montanon/agentic-infra
 cd agentic-infra
 make setup        # Python + web deps, the pre-push hook, the .claude/ links, a local .env
-make check        # every gate CI runs; it must pass on a fresh clone
+make check        # almost all that CI runs; it must pass on a fresh clone
 ```
 
 Confirm the pre-push hook: `git config core.hooksPath` prints `.githooks`.

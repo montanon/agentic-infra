@@ -1,6 +1,6 @@
 # agentic-infra
 
-[![CI](https://github.com/montanon/agentic-infra/actions/workflows/ci.yml/badge.svg)](https://github.com/montanon/agentic-infra/actions/workflows/ci.yml)
+[![CI](https://github.com/montanon/agentic-infra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/montanon/agentic-infra/actions/workflows/ci.yml?query=branch%3Amain)
 
 A starter for teams that build with AI agents: a Python backend, a TypeScript frontend, and the
 guardrails that let several agents and people commit to one repository without breaking it.
@@ -26,7 +26,7 @@ built or tried.
 make setup        # deps, pre-push hook, .claude/ links, local .env
 make dev-api      # http://localhost:8000/docs
 make dev-web      # http://localhost:5173
-make check        # every gate CI runs
+make check        # lint, types, tests, contracts: almost all that CI runs
 ```
 
 Requires git, uv, Node 22, the GitHub CLI 2.90+, jq and the `gh-stack` extension

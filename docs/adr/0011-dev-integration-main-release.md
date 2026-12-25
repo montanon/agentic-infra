@@ -31,3 +31,6 @@ person, as before (an `ask` rule).
 - `bash_guard.py` already refuses merges into `main` and destructive pushes to both branches.
   The GitHub ruleset on `main` and `dev` (ICK-7) is what stops direct pushes for people.
 - A commit that reaches `main` some other way must be brought back with a `main → dev` PR.
+
+Note of 2026-12-25: ADR-0015 amends this: CI no longer runs on pushes to `dev`. ADR-0014 offers, off by default,
+that agents merge their own ready pull requests into `dev`.

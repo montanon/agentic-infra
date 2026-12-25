@@ -1,8 +1,9 @@
 name: CI
 
+# Not on `dev`: a pull request enters up to date, so this already ran on it (ADR-0015).
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
 
 concurrency:
