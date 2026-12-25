@@ -2,7 +2,7 @@
 # PR lifecycle helper for the hand-over skill. Thin wrapper over `gh`; reads/writes GitHub only.
 #
 #   pr.sh behind  [PR]                       commits the branch is behind its base (0 = current)
-#   pr.sh sync [PR...]                       merge the base into the given PRs (default: all my open PRs) that are behind
+#   pr.sh sync PR...                         merge the base into the given PRs that are behind: each one starts CI again
 #   pr.sh threads PR                         unresolved review threads: id, path:line, author, first lines
 #   pr.sh reply-resolve PR THREAD_ID "reply" reply on the thread, then resolve it
 #   pr.sh ready PR                           the hand-over gate: open, no conflicts, behind=0, every check green, 0 unresolved
@@ -119,16 +119,15 @@ cmd_ready() {
   return "$ok"
 }
 
-# Merge the base into every open PR of mine that fell behind it, server-side (a merge
+# Merge the base into the given PRs of mine that fell behind it, server-side (a merge
 # commit, never a rebase; pushed with my token, so the checks re-run). A conflict cannot
 # be merged server-side: it is listed for a local `git merge origin/<base>`.
 cmd_sync() {
+  [ "$#" -gt 0 ] || die "say which PRs: each one that it updates starts CI again (ADR-0015)"
   local rows n base behind conflicts=()
   rows="$(gh pr list --author @me --state open --limit 200 --json number,baseRefName \
     --jq '.[] | "\(.number) \(.baseRefName)"')"
-  if [ "$#" -gt 0 ]; then
-    rows="$(grep -E "^($(IFS='|'; echo "$*")) " <<<"$rows" || true)"
-  fi
+  rows="$(grep -E "^($(IFS='|'; echo "$*")) " <<<"$rows" || true)"
   while read -r n base; do
     [ -n "$n" ] || continue
     if in_stack "$n"; then echo "#$n stacked: run gh stack sync"; continue; fi

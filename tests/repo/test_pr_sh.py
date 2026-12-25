@@ -106,12 +106,19 @@ PLAIN = _pr(20, "feat/y", "main", behind=3)
 
 
 def test_sync_skips_every_layer_of_a_stack_and_still_updates_an_ordinary_pr(tmp_path: Path) -> None:
-    result, log = _run(tmp_path, [*STACK, PLAIN], "sync")
+    result, log = _run(tmp_path, [*STACK, PLAIN], "sync", "11", "12", "20")
     assert "#11 stacked" in result.stdout, result.stdout + result.stderr
     assert "#12 stacked" in result.stdout
     assert "pr update-branch 20" in log
     assert "pr update-branch 11" not in log
     assert "pr update-branch 12" not in log
+
+
+def test_sync_without_saying_which_changes_nothing(tmp_path: Path) -> None:
+    """Each one that it updates starts CI again (ADR-0015)."""
+    result, log = _run(tmp_path, [PLAIN], "sync")
+    assert result.returncode != 0
+    assert "pr update-branch" not in log
 
 
 def test_ready_stack_runs_the_gate_on_every_layer_and_passes_when_all_are_ready(tmp_path: Path) -> None:
@@ -136,7 +143,7 @@ ON_DEV = _pr(21, "feat/z", "dev", behind=2)
 
 
 def test_a_release_pr_and_the_feature_prs_on_dev_are_not_a_stack(tmp_path: Path) -> None:
-    result, log = _run(tmp_path, [RELEASE, ON_DEV], "sync", default="dev")
+    result, log = _run(tmp_path, [RELEASE, ON_DEV], "sync", "21", "30", default="dev")
     assert "stacked" not in result.stdout, result.stdout + result.stderr
     assert "pr update-branch 21" in log
     assert "pr update-branch 30" in log
