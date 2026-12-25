@@ -95,6 +95,7 @@ BLOCKED_PUSHES = [
     # --repo names the remote, so every positional is a refspec.
     f"{PUSH} --repo=origin --force main",
     f"{PUSH} --repo origin --delete main",
+    f"timeout -k 5 60 {PUSH} -f origin main",
 ]
 
 
@@ -166,6 +167,7 @@ STACK_MERGES = [
     "gh stack merge 42 --squash",
     "gh stack merge --yes --rebase",
     "gh -R o/r stack merge 42",
+    "timeout 9 gs merge",
     "gs merge",
     "cd web && gh stack merge 3",
 ]
@@ -187,6 +189,7 @@ API_MERGES = [
     "gh api -X PUT repos/o/r/pulls/12/merge -f merge_method=merge",
     "gh api --method PUT repos/o/r/pulls/12/merge-async",
     "gh api repos/o/r/pulls/12/merge -f sha=abc",
+    "timeout 9 gh api -X PUT repos/o/r/pulls/12/merge",
     "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'",
     "gh api -X POST repos/o/r/merges -f base=main -f head=dev",
 ]

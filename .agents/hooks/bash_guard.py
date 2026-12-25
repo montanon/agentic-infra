@@ -43,6 +43,7 @@ MERGE_PROTECTED = ("main", "master")
 
 _SEPARATORS = {";", ";;", "&", "&&", "|", "||", "|&", "(", ")", "\n"}
 _WRAPPERS = {"command", "builtin", "exec", "nohup", "time", "sudo", "env", "xargs"}
+_WRAPPERS |= {"timeout", "nice", "ionice", "stdbuf", "setsid"}
 _SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
 # Shell reserved words and grouping that can precede a command: `{ git push ...; }`, `! cmd`,
 # `if ...; then cmd; fi`, `while ...; do cmd; done`.
@@ -179,8 +180,14 @@ def _expand(argv: list[str], depth: int) -> Iterator[list[str]]:
         yield core
 
 
+def _is_judged(word: str) -> bool:
+    name = Path(word).name
+    return name in {"git", "gh", "gs", "eval"} | _SHELLS or bool(_INTERPRETER.match(name))
+
+
 def _strip_wrappers(argv: list[str]) -> list[str]:
     i = 0
+    wrapped = False
     while i < len(argv):
         word = argv[i]
         if word == "uv" and argv[i + 1 : i + 2] == ["run"]:
@@ -189,9 +196,13 @@ def _strip_wrappers(argv: list[str]) -> list[str]:
                 i += 2 if argv[i] in _UV_RUN_OPTS_WITH_VALUE else 1
             continue
         if word in _RESERVED or _ASSIGNMENT.match(word) or Path(word).name in _WRAPPERS or (i and word.startswith("-")):
+            wrapped = wrapped or Path(word).name in _WRAPPERS
             i += 1
             continue
         break
+    if wrapped:
+        # A wrapper can take values of its own, like the seconds of `timeout`.
+        i = next((j for j in range(i, len(argv)) if _is_judged(argv[j])), i)
     return argv[i:]
 
 
