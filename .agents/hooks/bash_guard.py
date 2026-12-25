@@ -17,12 +17,14 @@ a commit message. A push is destructive when it forces (``-f`` in any short-flag
 (``--delete``/``-d``, ``:dst``), prunes, or mirrors. Destructive pushes to ``main``/``dev``/
 ``master`` are blocked; force pushes to feature branches are not.
 
-Merges: ``gh pr merge`` of a PR whose base is ``main`` (resolved with ``gh pr view``; an
-unresolvable base is refused), ``gh api`` writes to a PR's ``/merge`` or ``/merge-async``
+Merges: ``gh pr merge`` passes in one form only, alone in the command, with the PR's number
+and the reviewed commit, and only when ``gh pr view`` says that its base is ``dev`` (ADR-0014).
+Also refused: ``gh api`` writes to a PR's ``/merge`` or ``/merge-async``
 endpoint and the GraphQL merge mutations (which bypass ``gh pr merge``), and ``/merges``
 (branch merge) writes into ``main``. ``gh stack merge`` (and its ``gs merge`` alias) is
 always refused: it lands every layer of a stack in the stack's trunk, whatever the top PR's
-base. Every other merge is an ``ask`` rule in ``.claude/settings.json``.
+base. What passes here is still an ``ask`` rule in ``.claude/settings.json``; ADR-0014 is the option to lift it for
+``gh pr merge``.
 
 Containers: one with every privilege, with the computer's devices or with a whole system inside can
 take the screen of the person who works here, as happened once. It is judged on the raw text, heredocs too:
@@ -46,6 +48,7 @@ from typing import Optional
 
 PROTECTED = ("main", "dev", "master")
 MERGE_PROTECTED = ("main", "master")
+INTEGRATION = "dev"
 
 _SEPARATORS = {";", ";;", "&", "&&", "|", "||", "|&", "(", ")", "\n"}
 _WRAPPERS = {"command", "builtin", "exec", "nohup", "time", "sudo", "env", "xargs"}
@@ -403,19 +406,10 @@ def _gh_subcommand(argv: list[str]) -> tuple[list[str], list[str]]:
     return flags, argv[i:]
 
 
-def _repo_flag(words: list[str]) -> list[str]:
-    for i, w in enumerate(words):
-        if w in {"-R", "--repo"} and i + 1 < len(words):
-            return ["--repo", words[i + 1]]
-        if w.startswith("--repo="):
-            return ["--repo", w.split("=", 1)[1]]
-    return []
-
-
-def gh_pr_base(selector_and_repo: list[str]) -> str | None:
+def gh_pr_base(selector: list[str]) -> str | None:
     try:
         out = subprocess.run(
-            ["gh", "pr", "view", *selector_and_repo, "--json", "baseRefName", "--jq", ".baseRefName"],
+            ["gh", "pr", "view", *selector, "--json", "baseRefName", "--jq", ".baseRefName"],
             capture_output=True,
             text=True,
             timeout=20,
@@ -477,7 +471,7 @@ def _payload_refusal(args: list[str], cwd: str | None) -> str | None:
         if body is None:
             return f"GraphQL body {name or '-'!r} is stdin or unreadable, so a merge mutation cannot be ruled out"
         if _MERGE_MUTATION.search(body):
-            return "GraphQL PR merge mutations bypass gh pr merge; use gh pr merge (the user approves it)"
+            return "GraphQL PR merge mutations bypass gh pr merge; use gh pr merge (ADR-0014 says who merges)"
     return None
 
 
@@ -518,37 +512,52 @@ def _merges_bases(args: list[str], cwd: str | None) -> list[str | None]:
 _STACK_MERGE = "merging a stack lands every layer below the chosen PR in its trunk: a person merges it (ADR-0010)"
 
 
-def merge_refusal(argv: list[str], pr_base: BaseFn, cwd: str | None = None) -> str | None:
+# Written like this and alone, nothing in the command can change which PR is merged or where.
+_PR_MERGE = re.compile(r"gh pr merge (\d+) --merge --match-head-commit [0-9a-f]{40}")
+
+
+def _pr_merge_refusal(command: str, pr_base: BaseFn) -> str | None:
+    form = _PR_MERGE.fullmatch(command.strip())
+    if form is None:
+        return "write it alone and exactly as: gh pr merge NUMBER --merge --match-head-commit FULL_SHA (ADR-0014)"
+    base = pr_base([form.group(1)])
+    if base is None:
+        return "gh pr merge: could not resolve the PR's base branch, so a merge into main cannot be ruled out"
+    if base in MERGE_PROTECTED:
+        return f"gh pr merge into '{base}' is a production release: the user merges it"
+    if base != INTEGRATION:
+        return f"gh pr merge goes only into '{INTEGRATION}', and this PR's base is '{base}': a person merges it"
+    return None
+
+
+def _says_merge(argv: list[str], group: str) -> bool:
+    """Whether the words are ``group merge``, also with flags between them, whatever program is in front."""
+    return any(
+        word == group and (argv[i + 1 : i + 2] == ["merge"] or (argv[i + 1][:1] == "-" and "merge" in argv[i + 2 :]))
+        for i, word in enumerate(argv[:-1])
+    )
+
+
+def merge_refusal(argv: list[str], command: str, pr_base: BaseFn, cwd: str | None = None) -> str | None:
     # `gs` is the wrapper `gh stack alias` installs for `gh stack`.
-    if argv and Path(argv[0]).name == "gs" and argv[1:2] == ["merge"]:
+    if _says_merge(argv, "stack") or _says_merge(argv, "gs"):
         return _STACK_MERGE
-    gflags, rest = _gh_subcommand(argv)
-    if not rest:
-        return None
-    if rest[:2] == ["stack", "merge"]:
-        return _STACK_MERGE
-    if rest[:2] == ["pr", "merge"]:
-        args = rest[2:]
-        selector = [a for a in args if not a.startswith("-")][:1]
-        base = pr_base([*selector, *_repo_flag(gflags + args)])
-        if base is None:
-            return "gh pr merge: could not resolve the PR's base branch, so a merge into main cannot be ruled out"
-        if base in MERGE_PROTECTED:
-            return f"gh pr merge into '{base}' is a production release: the user merges it"
-        return None
-    if rest[0] != "api":
+    if _says_merge(argv, "pr"):
+        return _pr_merge_refusal(command, pr_base)
+    _, rest = _gh_subcommand(argv)
+    if not rest or rest[0] != "api":
         return None
     args = rest[1:]
     text = " ".join(args)
     if _MERGE_MUTATION.search(text):
-        return "GraphQL PR merge mutations bypass gh pr merge; use gh pr merge (the user approves it)"
+        return "GraphQL PR merge mutations bypass gh pr merge; use gh pr merge (ADR-0014 says who merges)"
     if "graphql" in args:
         why = _payload_refusal(args, cwd)
         if why:
             return why
     endpoint = next((a for a in args if not a.startswith("-") and "/" in a), "")
     if re.search(r"/pulls/[^/]+/merge(-async)?/?$", endpoint) and _api_is_write(args):
-        return "REST PR merge endpoints bypass gh pr merge; use gh pr merge (the user approves it)"
+        return "REST PR merge endpoints bypass gh pr merge; use gh pr merge (ADR-0014 says who merges)"
     if re.search(r"/merges/?$", endpoint) and _api_is_write(args):
         for base in _merges_bases(args, cwd):
             if base is None:
@@ -641,7 +650,7 @@ def refusal(
             why = push_refusal(rest, where, current_branch)
             if why:
                 return why
-        why = merge_refusal(argv, pr_base, cwd) or code_refusal(argv, command)
+        why = merge_refusal(argv, command, pr_base, cwd) or code_refusal(argv, command)
         if why:
             return why
     return None
