@@ -108,7 +108,7 @@ make check                                        # everything else
 
 Then a branch and PR as for code (`git switch -c docs/corpus-<topic> origin/dev`), with the
 PR body listing: questions now answered, sources used, what changed in existing files and
-any conflict left open. Bring it to READY with `ship`.
+any conflict left open. Bring it to READY with `hand-over`.
 
 ## Done means
 

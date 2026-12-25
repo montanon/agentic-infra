@@ -7,8 +7,8 @@ description: Split a shaped Linear project (epic) into small, independently ship
 
 ## Steps
 
-1. Read the project: Linear MCP `get_project` (or `list_projects` to find it). Read the
-   ADRs it references in `docs/adr/`.
+1. Read the project with the Linear MCP (`RetrieveEntities` / `get_project`; `ListProjects` /
+   `list_projects` to find it). Read the ADRs it references in `docs/adr/`.
 2. **Find the walking skeleton first**: the thinnest end-to-end slice (UI → API → DB) that
    demos something real. It is issue #1. Everything else thickens it.
 3. Split into issues that each fit **one PR, a few hours of work, one reviewer**. Prefer
@@ -38,8 +38,9 @@ description: Split a shaped Linear project (epic) into small, independently ship
 6. Mark order with `blocks`/`blocked by` relations and dependencies in the description
    only when there is a real one. Parallel work is the point when several agents build at once.
 7. Show the list (title, one-line why, size S/M/L, dependencies) and get a yes.
-8. Before creating, `list_issues` with each title's keywords to avoid duplicates. Then
-   `save_issue` for each (team, project, title, description, labels such as `bug`/`feature`).
+8. Before creating, search each title's keywords (`SearchEntities` / `list_issues`) to avoid duplicates.
+   Then create each one (`CreateIssue` / `save_issue`: team, project, title, description, labels such as
+   `bug`/`feature`).
 9. Reply with the issue identifiers in build order.
 
 ## Rules

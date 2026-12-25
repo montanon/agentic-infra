@@ -13,6 +13,8 @@ MODELS = {"opus", "sonnet", "haiku"}
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 LINK = re.compile(r"\]\((?!https?://|#|mailto:)([^)\s]+)\)")
 MAX_DESCRIPTION = 1024
+# Claude Code runs its own skill for these names and never loads ours.
+RESERVED = {"ship", "ship-local", "steward"}
 
 
 def frontmatter(text: str) -> dict[str, str] | None:
@@ -47,6 +49,8 @@ def check_skill(skill_md: Path) -> list[str]:
     errors = []
     if fields.get("name") != skill_md.parent.name:
         errors.append(f"{rel}: name '{fields.get('name')}' must equal the folder name '{skill_md.parent.name}'")
+    if skill_md.parent.name in RESERVED:
+        errors.append(f"{rel}: '{skill_md.parent.name}' is reserved by Claude Code, which would not load it")
     description = fields.get("description", "")
     if not description:
         errors.append(f"{rel}: description is empty")

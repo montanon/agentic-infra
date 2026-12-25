@@ -9,8 +9,8 @@ does, not what was broken). This check makes the order mechanical:
    and run those tests there, on the old code.
 4. Pass only if they fail there (red). CI then runs them on the branch, where they must pass (green).
 
-Python tests run with this interpreter (``python -m pytest``); web tests run with vitest, using
-the main checkout's ``web/node_modules``.
+Python tests run with this interpreter (``python -m pytest``); web tests run with vitest. Both
+have the main checkout's ``web/node_modules``.
 
 Usage: ``python scripts/checks/red_first.py --base origin/dev``
 """
@@ -100,15 +100,17 @@ def run_on_base(base: str, head: str, s: Split) -> list[tuple[str, Verdict]]:
         _git("worktree", "add", "--detach", str(tree), merge_base)
         # Only the tests move to the old code; everything else stays as it was before the fix.
         _git("checkout", head, "--", *s.py_tests, *s.web_tests, cwd=tree)
+        # Before pytest too: a Python test may start a program of the web's packages, and without them it would fail for
+        # want of a folder, which is not the bug.
+        modules = ROOT / "web" / "node_modules"
+        if modules.exists() and (tree / "web").is_dir():
+            (tree / "web" / "node_modules").symlink_to(modules)
         if s.py_tests:
             proc = subprocess.run(
                 [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *s.py_tests], cwd=tree, check=False
             )
             results.append(("python", pytest_verdict(proc.returncode)))
         if s.web_tests:
-            modules = ROOT / "web" / "node_modules"
-            if modules.exists():
-                (tree / "web" / "node_modules").symlink_to(modules)
             rel = [str(PurePosixPath(p).relative_to("web")) for p in s.web_tests]
             proc = subprocess.run(["npx", "vitest", "run", *rel], cwd=tree / "web", check=False)
             results.append(("web", vitest_verdict(proc.returncode)))

@@ -13,8 +13,9 @@ any code. The output is a project a teammate can read in two minutes and agree o
 1. **Ask, do not assume.** Get, in the person's words: who has the problem, what they do today,
    what changes when this ships, and the deadline. For a hackathon, also: which track or
    judging criterion it serves, and what the demo shows.
-2. **Check for duplicates**: Linear MCP `list_projects` (and `list_issues` with a keyword
-   query). If a project already covers it, update that one instead.
+2. **Check for duplicates**: list the projects with the Linear MCP (`ListProjects` / `list_projects`) and
+   search the issues by keywords (`SearchEntities` / `list_issues`). If a project already covers it,
+   update that one instead.
 3. **Draft the project description** in this shape:
 
    ```markdown
@@ -32,7 +33,7 @@ any code. The output is a project a teammate can read in two minutes and agree o
    ```
 
 4. **Show the draft** and get a yes before writing to Linear.
-5. **Create or update** with `save_project` (name, team, description). Add the link to the
+5. **Create or update** the project (`CreateProject` or `UpdateProject` / `save_project`: name, team, description). Add the link to the
    project in your reply.
 6. Offer the next step: `split-issues`.
 

@@ -19,3 +19,5 @@ declared in `.mcp.json`, each person with their own account.
 ## Consequences
 Skills `shape-epic`, `split-issues`, `implement-issue` and `ship` read and write Linear. No
 token is committed: the Linear MCP uses each person's OAuth sign-in.
+
+Note of 2026-12-25: the skill `ship` is now called `hand-over`; Claude Code has a `/ship` of its own.

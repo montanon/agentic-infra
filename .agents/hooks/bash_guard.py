@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""PreToolUse(Bash) guard: block destructive pushes to protected branches and merges into main.
+"""PreToolUse(Bash) guard: block destructive pushes to protected branches, merges into main and
+containers that can take over the computer.
 
 Claude Code blocks a tool call only on exit code 2 (stderr is shown to Claude); every other
 code lets the call through. So every refusal here exits 2, and a command this guard cannot
@@ -16,12 +17,19 @@ a commit message. A push is destructive when it forces (``-f`` in any short-flag
 (``--delete``/``-d``, ``:dst``), prunes, or mirrors. Destructive pushes to ``main``/``dev``/
 ``master`` are blocked; force pushes to feature branches are not.
 
-Merges: ``gh pr merge`` of a PR whose base is ``main`` (resolved with ``gh pr view``; an
-unresolvable base is refused), ``gh api`` writes to a PR's ``/merge`` or ``/merge-async``
+Merges: ``gh pr merge`` passes in one form only, alone in the command, with the PR's number
+and the reviewed commit, and only when ``gh pr view`` says that its base is ``dev`` (ADR-0014).
+Also refused: ``gh api`` writes to a PR's ``/merge`` or ``/merge-async``
 endpoint and the GraphQL merge mutations (which bypass ``gh pr merge``), and ``/merges``
 (branch merge) writes into ``main``. ``gh stack merge`` (and its ``gs merge`` alias) is
 always refused: it lands every layer of a stack in the stack's trunk, whatever the top PR's
-base. Every other merge is an ``ask`` rule in ``.claude/settings.json``.
+base. What passes here is still an ``ask`` rule in ``.claude/settings.json``; ADR-0014 is the option to lift it for
+``gh pr merge``.
+
+Containers: one with every privilege, with the computer's devices or with a whole system inside can
+take the screen of the person who works here, as happened once. It is judged on the raw text, heredocs too:
+the one that did it was in a script written and started by the same command. A script from an earlier
+command is not seen here; AGENTS.md rule 11 covers it.
 
 Stdlib only; runs under any ``python3``.
 """
@@ -40,9 +48,12 @@ from typing import Optional
 
 PROTECTED = ("main", "dev", "master")
 MERGE_PROTECTED = ("main", "master")
+INTEGRATION = "dev"
 
 _SEPARATORS = {";", ";;", "&", "&&", "|", "||", "|&", "(", ")", "\n"}
 _WRAPPERS = {"command", "builtin", "exec", "nohup", "time", "sudo", "env", "xargs"}
+_WRAPPERS |= {"timeout", "nice", "ionice", "stdbuf", "setsid", "taskset", "flock", "watch", "parallel"}
+_WRAPPERS |= {"doas", "runuser", "nsenter", "unshare", "systemd-run"}
 _SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
 # Shell reserved words and grouping that can precede a command: `{ git push ...; }`, `! cmd`,
 # `if ...; then cmd; fi`, `while ...; do cmd; done`.
@@ -66,7 +77,7 @@ _PUSH_DESTRUCTIVE_LONG = {"--force", "--force-with-lease", "--force-if-includes"
 
 # Runtime aliases: Optional, not `X | None`, so the guard also runs on a stock python3.9.
 BranchFn = Callable[[Optional[str]], Optional[str]]
-BaseFn = Callable[[list[str]], Optional[str]]
+BaseFn = Callable[[list[str], Optional[str]], Optional[str]]
 
 
 class Refusal(Exception):
@@ -76,50 +87,81 @@ class Refusal(Exception):
 # --- tokenizing --------------------------------------------------------------
 
 
-_HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+_HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+
+
+def _goes_on(line: str) -> bool:
+    """Whether an odd backslash at its end joins the line with the next one."""
+    return (len(line) - len(line.rstrip("\\"))) % 2 == 1
 
 
 def _strip_heredocs(command: str) -> str:
-    """Drop heredoc bodies: they are data (a commit message), never commands."""
+    """Drop heredoc bodies: they are data (a commit message), never commands.
+
+    A body that never ends is kept: more likely what opened it was not a heredoc (a text, ``1<<N``).
+    """
     out: list[str] = []
+    body: list[str] = []
     delimiters: list[str] = []
+    goes_on = False
     for line in command.split("\n"):
-        if delimiters:
-            if line.strip() == delimiters[0]:
+        if delimiters and not goes_on:
+            body.append(line)
+            if line.strip().startswith(delimiters[0]):
                 delimiters.pop(0)
                 out.append(line.strip())  # keep the terminator so ``EOF)`` still closes
-            elif line.strip().startswith(delimiters[0]):
-                delimiters.pop(0)
-                out.append(line.strip())
+                body = body if delimiters else []
             continue
         out.append(line)
         delimiters.extend(m.group(2) for m in _HEREDOC.finditer(line))
-    return "\n".join(out)
+        goes_on = _goes_on(line)
+    return "\n".join([*out, *body])
 
 
-def _unquoted_newlines_to_separators(command: str) -> str:
+_NEXT = " ; "
+_WORD_ENDS = {*" \t;&|()", _NEXT}
+
+
+def _one_line(command: str) -> str:
+    """The command with a separator for each new line, without comments, without the backslashes that
+    join lines and without the numbers of redirections (the ``2`` of ``2>&1`` is not an argument)."""
     out: list[str] = []
     quote = ""
-    escaped = False
-    for ch in command:
-        if escaped:
-            escaped = False
-        elif ch == "\\" and quote != "'":
-            escaped = True
-        elif quote:
+    i = 0
+    while i < len(command):
+        ch = command[i]
+        if ch == "\\" and quote != "'":
+            pair = command[i : i + 2]
+            if pair != "\\\n":
+                out.append(pair)
+            i += 2
+            continue
+        if quote:
             quote = "" if ch == quote else quote
         elif ch in "'\"":
             quote = ch
+        elif ch == "#" and (not out or out[-1] in _WORD_ENDS):
+            end = command.find("\n", i)
+            i = len(command) if end < 0 else end
+            continue
+        elif ch in "<>":
+            j = len(out)
+            while j and out[j - 1].isdigit():
+                j -= 1
+            if not j or out[j - 1] in _WORD_ENDS:
+                del out[j:]
         elif ch in "\n`":
-            ch = " ; "  # a newline or an unquoted backtick starts another command
+            ch = _NEXT  # a newline or an unquoted backtick starts another command
         out.append(ch)
+        i += 1
     return "".join(out)
 
 
 def _tokens(command: str) -> list[str]:
-    text = _unquoted_newlines_to_separators(_strip_heredocs(command))
+    text = _one_line(_strip_heredocs(command))
     lex = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>")
     lex.whitespace_split = True
+    lex.commenters = ""  # already out; shlex would drop the lines after them too
     return list(lex)
 
 
@@ -169,18 +211,29 @@ def _expand(argv: list[str], depth: int) -> Iterator[list[str]]:
     for tok in argv:
         for m in _SUBST.finditer(tok):
             yield from simple_commands(m.group(1) or m.group(2) or "", depth + 1)
-    core = _strip_wrappers(_drop_redirections(argv))
-    script = _shell_c_script(core)
-    if script is not None:
-        yield from simple_commands(script, depth + 1)
-    elif core and core[0] == "eval":
-        yield from simple_commands(" ".join(core[1:]), depth + 1)
-    else:
-        yield core
+    for core in _cores(_drop_redirections(argv)):
+        script = _shell_c_script(core)
+        if script is not None:
+            yield from simple_commands(script, depth + 1)
+        elif core and core[0] == "eval":
+            yield from simple_commands(" ".join(core[1:]), depth + 1)
+        else:
+            yield core
 
 
-def _strip_wrappers(argv: list[str]) -> list[str]:
+def _is_judged(word: str) -> bool:
+    name = Path(word).name
+    return name in {"git", "gh", "gs", "eval"} | _SHELLS or bool(_INTERPRETER.match(name))
+
+
+def _cores(argv: list[str]) -> list[list[str]]:
+    """What can be the command that runs, without what goes in front of it.
+
+    A wrapper can take values of its own, like the seconds of ``timeout``, and one can have the name of a program
+    (``sudo -u git``): so behind a wrapper it is the command from each word that is judged.
+    """
     i = 0
+    wrapped = False
     while i < len(argv):
         word = argv[i]
         if word == "uv" and argv[i + 1 : i + 2] == ["run"]:
@@ -189,10 +242,12 @@ def _strip_wrappers(argv: list[str]) -> list[str]:
                 i += 2 if argv[i] in _UV_RUN_OPTS_WITH_VALUE else 1
             continue
         if word in _RESERVED or _ASSIGNMENT.match(word) or Path(word).name in _WRAPPERS or (i and word.startswith("-")):
+            wrapped = wrapped or Path(word).name in _WRAPPERS
             i += 1
             continue
         break
-    return argv[i:]
+    later = [argv[j:] for j in range(i + 1, len(argv)) if _is_judged(argv[j])] if wrapped else []
+    return [argv[i:], *later]
 
 
 def _positionals(args: list[str], with_value: set[str]) -> list[str]:
@@ -386,19 +441,11 @@ def _gh_subcommand(argv: list[str]) -> tuple[list[str], list[str]]:
     return flags, argv[i:]
 
 
-def _repo_flag(words: list[str]) -> list[str]:
-    for i, w in enumerate(words):
-        if w in {"-R", "--repo"} and i + 1 < len(words):
-            return ["--repo", words[i + 1]]
-        if w.startswith("--repo="):
-            return ["--repo", w.split("=", 1)[1]]
-    return []
-
-
-def gh_pr_base(selector_and_repo: list[str]) -> str | None:
+def gh_pr_base(selector: list[str], cwd: str | None) -> str | None:
     try:
         out = subprocess.run(
-            ["gh", "pr", "view", *selector_and_repo, "--json", "baseRefName", "--jq", ".baseRefName"],
+            ["gh", "pr", "view", *selector, "--json", "baseRefName", "--jq", ".baseRefName"],
+            cwd=cwd or None,
             capture_output=True,
             text=True,
             timeout=20,
@@ -460,7 +507,7 @@ def _payload_refusal(args: list[str], cwd: str | None) -> str | None:
         if body is None:
             return f"GraphQL body {name or '-'!r} is stdin or unreadable, so a merge mutation cannot be ruled out"
         if _MERGE_MUTATION.search(body):
-            return "GraphQL PR merge mutations bypass gh pr merge; use gh pr merge (the user approves it)"
+            return "GraphQL PR merge mutations bypass gh pr merge; use gh pr merge (ADR-0014 says who merges)"
     return None
 
 
@@ -501,43 +548,143 @@ def _merges_bases(args: list[str], cwd: str | None) -> list[str | None]:
 _STACK_MERGE = "merging a stack lands every layer below the chosen PR in its trunk: a person merges it (ADR-0010)"
 
 
-def merge_refusal(argv: list[str], pr_base: BaseFn, cwd: str | None = None) -> str | None:
+# Written like this and alone, nothing in the command can change which PR is merged or where.
+_PR_MERGE = re.compile(r"gh pr merge (\d+) --merge --match-head-commit [0-9a-f]{40}")
+
+
+def _pr_merge_refusal(command: str, pr_base: BaseFn, cwd: str | None) -> str | None:
+    form = _PR_MERGE.fullmatch(command.strip())
+    if form is None:
+        return "write it alone and exactly as: gh pr merge NUMBER --merge --match-head-commit FULL_SHA (ADR-0014)"
+    base = pr_base([form.group(1)], cwd)
+    if base is None:
+        return "gh pr merge: could not resolve the PR's base branch, so a merge into main cannot be ruled out"
+    if base in MERGE_PROTECTED:
+        return f"gh pr merge into '{base}' is a production release: the user merges it"
+    if base != INTEGRATION:
+        return f"gh pr merge goes only into '{INTEGRATION}', and this PR's base is '{base}': a person merges it"
+    return None
+
+
+def _only_searches(argv: list[str]) -> bool:
+    """Whether the words can only be what to look for: these programs run none of them."""
+    name = Path(argv[0]).name if argv else ""
+    return name in {"grep", "egrep", "fgrep", "rg"} or _git_subcommand(argv)[0] in {"log", "grep"}
+
+
+def _says_merge(argv: list[str], group: str) -> bool:
+    """Whether the words are ``group merge``, also with flags between them, whatever program is in front."""
+    return any(
+        word == group and (argv[i + 1 : i + 2] == ["merge"] or (argv[i + 1][:1] == "-" and "merge" in argv[i + 2 :]))
+        for i, word in enumerate(argv[:-1])
+    )
+
+
+def merge_refusal(argv: list[str], command: str, pr_base: BaseFn, cwd: str | None = None) -> str | None:
+    if _only_searches(argv):
+        return None
     # `gs` is the wrapper `gh stack alias` installs for `gh stack`.
-    if argv and Path(argv[0]).name == "gs" and argv[1:2] == ["merge"]:
+    if _says_merge(argv, "stack") or _says_merge(argv, "gs"):
         return _STACK_MERGE
-    gflags, rest = _gh_subcommand(argv)
-    if not rest:
-        return None
-    if rest[:2] == ["stack", "merge"]:
-        return _STACK_MERGE
-    if rest[:2] == ["pr", "merge"]:
-        args = rest[2:]
-        selector = [a for a in args if not a.startswith("-")][:1]
-        base = pr_base([*selector, *_repo_flag(gflags + args)])
-        if base is None:
-            return "gh pr merge: could not resolve the PR's base branch, so a merge into main cannot be ruled out"
-        if base in MERGE_PROTECTED:
-            return f"gh pr merge into '{base}' is a production release: the user merges it"
-        return None
-    if rest[0] != "api":
+    if _says_merge(argv, "pr"):
+        return _pr_merge_refusal(command, pr_base, cwd)
+    _, rest = _gh_subcommand(argv)
+    if not rest or rest[0] != "api":
         return None
     args = rest[1:]
     text = " ".join(args)
     if _MERGE_MUTATION.search(text):
-        return "GraphQL PR merge mutations bypass gh pr merge; use gh pr merge (the user approves it)"
+        return "GraphQL PR merge mutations bypass gh pr merge; use gh pr merge (ADR-0014 says who merges)"
     if "graphql" in args:
         why = _payload_refusal(args, cwd)
         if why:
             return why
     endpoint = next((a for a in args if not a.startswith("-") and "/" in a), "")
     if re.search(r"/pulls/[^/]+/merge(-async)?/?$", endpoint) and _api_is_write(args):
-        return "REST PR merge endpoints bypass gh pr merge; use gh pr merge (the user approves it)"
+        return "REST PR merge endpoints bypass gh pr merge; use gh pr merge (ADR-0014 says who merges)"
     if re.search(r"/merges/?$", endpoint) and _api_is_write(args):
         for base in _merges_bases(args, cwd):
             if base is None:
                 return "the /merges body is stdin or unreadable, so a merge into main cannot be ruled out"
             if _PROTECTED_BASE.fullmatch(base):
                 return "a branch merge into main via the REST API is a production release"
+    return None
+
+
+# --- containers ------------------------------------------------------------------
+
+_CONTAINER_PROGRAMS = {"docker", "podman", "nerdctl", "docker-compose", "podman-compose"}
+# Programs whose words are a text to write or look for, unless they are the name of a user (`sudo -u git`).
+_TAKES_TEXT = {"git", "gh", "grep", "egrep", "fgrep", "rg", "echo"}
+_USER_FLAGS = {"-u", "-g", "--user", "--group"}
+# `-v /dev:/dev`, also behind other short flags and with the value stuck to it: `-itv/dev:/dev`.
+_SHORT_VOLUME = re.compile(r"-[a-zA-Z]*?v(?:=?(/.*))?")
+_COMMAND_ENDS = re.compile(r"[;&|()\n]")
+_COMPOSE_PRIVILEGED = re.compile(r"^[ \t]*privileged:[ \t]*(true|yes|on)\b", re.MULTILINE | re.IGNORECASE)
+_HOST_DEVICE = re.compile(r"/dev(/?|/(tty|dri|input|console|fb|kvm|mem|uinput).*)")
+_SYSTEM_INIT = re.compile(r"(/usr)?(/s?bin/init|/lib/systemd/systemd)")
+_ALL_CAPABILITIES = re.compile(r"(CAP_)?(ALL|SYS_ADMIN|SYS_TTY_CONFIG)", re.IGNORECASE)
+
+
+def _container_args(words: list[str]) -> list[str]:
+    """What follows ``docker`` or ``podman`` when it is the program that runs, not a word in a text.
+
+    Behind a wrapper any word can come first: the values of its options are not known here.
+    """
+    wrapped = False
+    for i, word in enumerate(words):
+        name = Path(word).name
+        if name in _CONTAINER_PROGRAMS:
+            return words[i + 1 :]
+        if wrapped and name in _TAKES_TEXT and words[i - 1] not in _USER_FLAGS:
+            break
+        wrapped = wrapped or name in _WRAPPERS
+        prefix = wrapped or word in _RESERVED or name in _SHELLS or _ASSIGNMENT.match(word) or word.startswith("-")
+        if not prefix and not word[:1].isdigit():
+            break
+    return []
+
+
+def _takes_over(args: list[str]) -> bool:
+    for i, arg in enumerate(args):
+        flag, _, value = arg.partition("=")
+        value = value or (args[i + 1] if i + 1 < len(args) else "")
+        volume = _SHORT_VOLUME.fullmatch(arg)
+        if volume:
+            flag, value = "-v", volume.group(1) or value
+        if flag == "--privileged" and arg not in {"--privileged=false", "--privileged=0"}:
+            return True
+        if flag in {"--device", "-v", "--volume"} and _HOST_DEVICE.fullmatch(value.split(":")[0]):
+            return True
+        if flag == "--device-cgroup-rule" or (flag == "--device" and value.startswith("/dev")):
+            return True
+        if flag == "--cap-add" and any(_ALL_CAPABILITIES.fullmatch(name) for name in value.split(",")):
+            return True
+        if flag == "--systemd" and value == "always":
+            return True
+        if any(_HOST_DEVICE.fullmatch(m) for m in re.findall(r"(?:source|src)=([^,]*)", arg)):
+            return True
+        if _SYSTEM_INIT.fullmatch(arg) or (flag == "--entrypoint" and _SYSTEM_INIT.fullmatch(value)):
+            return True
+    return False
+
+
+def container_refusal(command: str) -> str | None:
+    """Refuse a container that can take over the computer, in the spellings that people and agents use.
+
+    It reads the command and nothing else. Out of its sight, for the review: what a script, an alias, a variable or a
+    compose file runs, a command inside backticks, Docker's own API or socket, another computer, and other tools that
+    start a whole system.
+    """
+    text = command.replace("\\\n", "").replace('"', "").replace("'", "")
+    if _COMPOSE_PRIVILEGED.search(text) or any(
+        _takes_over(_container_args(part.split())) for part in _COMMAND_ENDS.split(text)
+    ):
+        return (
+            "a container with every privilege, the computer's devices or a whole system inside can take over the "
+            "computer and close the person's session (AGENTS.md rule 11); use an ordinary container and "
+            "fake commands, or leave it to CI"
+        )
     return None
 
 
@@ -551,6 +698,9 @@ def refusal(
     pr_base: BaseFn = gh_pr_base,
 ) -> str | None:
     """Why ``command`` is refused, or None to let it run."""
+    why = container_refusal(command)
+    if why:
+        return why
     try:
         commands = list(simple_commands(command))
     except Refusal as exc:
@@ -566,7 +716,7 @@ def refusal(
             why = push_refusal(rest, where, current_branch)
             if why:
                 return why
-        why = merge_refusal(argv, pr_base, cwd) or code_refusal(argv, command)
+        why = merge_refusal(argv, command, pr_base, cwd) or code_refusal(argv, command.replace("\\\n", ""))
         if why:
             return why
     return None

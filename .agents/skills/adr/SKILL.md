@@ -23,7 +23,7 @@ naming, formatting or anything a linter decides.
 5. Regenerate the index: `make adr-index`. CI fails if it is stale.
 6. If it replaces an earlier ADR: set the old one's Status line to `Superseded by NNNN`
    (the only edit allowed to an accepted ADR), and say so in the new one's context.
-7. Link the ADR in the Linear issue or project that needed it (`save_comment`).
+7. Link the ADR in the Linear issue or project that needed it (comment on it: `PostComment` / `save_comment`).
 
 ## Rules
 

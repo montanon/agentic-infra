@@ -15,4 +15,7 @@
 | [0010](0010-swarm-delivers-a-stack.md) | Deliver a swarm issue as a stack of pull requests, one layer per task | Accepted |
 | [0011](0011-dev-integration-main-release.md) | Integrate in `dev`; release to `main` only through a `dev → main` pull request | Accepted |
 | [0012](0012-review-lens-on-every-change.md) | Run an independent review lens on every change, not only swarm issues | Accepted |
+| [0013](0013-this-base-is-for-real-development.md) | Keep this base for the real development of a product, slow on purpose | Accepted |
+| [0014](0014-agents-may-merge-ready-prs-into-dev.md) | Offer agents merging their own ready pull requests into dev, off by default | Accepted |
+| [0015](0015-run-ci-as-little-as-possible.md) | Run CI as little as possible | Accepted |
 <!-- adr-index:end -->

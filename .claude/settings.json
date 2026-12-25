@@ -35,7 +35,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.agents/hooks/bash_guard.py\""
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.agents/hooks/bash_guard.py\"",
+            "timeout": 60,
+            "onFailure": "block"
           }
         ]
       }
@@ -63,5 +65,8 @@
         ]
       }
     ]
+  },
+  "worktree": {
+    "baseRef": "head"
   }
 }

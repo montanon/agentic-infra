@@ -7,13 +7,14 @@ description: Implement one Linear issue end-to-end, from branch to a pull reques
 
 ## 1. Load the issue
 
-- Linear MCP `get_issue` with the id. Read the description, acceptance criteria, comments
-  (`list_comments`) and the parent project. Read the ADRs it names.
+- Get the issue by its id with the Linear MCP (`RetrieveEntities` / `get_issue`). Read the description,
+  acceptance criteria, comments (select them there / `list_comments`) and the parent project. Read the
+  ADRs it names.
 - If the acceptance criteria are unclear, ask before writing code.
 - **Check the size** (S/M/L in agent time, rule 5 of the `swarm` skill): take it from the issue,
   or estimate it if missing. L: stop here and follow the `swarm` skill instead. S or M: go on.
-- Move it to the team's in-progress state (`list_issue_statuses` for the name, then
-  `save_issue` with `state`) and assign it to the person you work for.
+- Move it to the team's in-progress state (read the team's states, `issueStates` /
+  `list_issue_statuses`, then `UpdateIssue` / `save_issue`) and assign it to the person you work for.
 
 ## 2. Branch
 
@@ -47,13 +48,39 @@ corpus entry here shows how to do it (a new kind of feature, a sponsor API, a SE
 ## 5. Verify
 
 ```bash
-make check    # lint, types, tests, contracts: the same gates as CI
+make check    # lint, types, tests, contracts
 ```
+
+CI also runs what `make check` leaves out. Run here what your change touches: `make red-first` on a
+fix, `make tla` for `specs/`, and `npm run build` in `web/`.
 
 Fix everything it reports. Do not weaken a rule to pass it; if a rule is wrong, say so in
 the PR and propose an ADR.
 
-## 6. Open the PR
+## 6. Review with a clean pair of eyes
+
+**A subagent that builds one of several issues stops here**: the main session does the rest.
+
+Every change gets an independent lens before a human sees it, whatever its size (ADR-0012):
+you wrote it, so you cannot review it. Run the `review-diff` subagent with the base, the
+branch and the issue's acceptance criteria; it reads only the diff and never edits.
+
+A subagent is stateless and sees nothing of your session, so the prompt carries the work:
+the acceptance criteria in full, the files to read, and what you already know is risky. Under
+Devin CLI it also has **no shell** (only read and search, whatever the agent file's `tools`
+line says, verified 2026-12-04), so **paste the diff and the changed paths into the prompt**
+rather than telling it to run `git diff`.
+
+If the change touches a screen or a design document, also run `review-design`. Take screenshots of the
+running app with invented data and give it their paths. Without screenshots it reviews from the code:
+say so in the PR.
+
+For each finding: fix it (red-first if it reports a bug) or write in the PR body why not.
+A disagreement you cannot settle goes to the human, not round in circles.
+
+## 7. Open the PR
+
+Only now, with the findings fixed: each push starts CI (ADR-0015). Push once.
 
 ```bash
 git push -u origin HEAD
@@ -69,23 +96,10 @@ MD
 )
 ```
 
-Comment the PR link on the issue (`save_comment`) and move the issue to in-review.
-
-## 7. Review with a clean pair of eyes
-
-Every change gets an independent lens before a human sees it, whatever its size (ADR-0012):
-you wrote it, so you cannot review it. Run the `review-diff` subagent with the base, the
-branch and the issue's acceptance criteria; it reads only the diff and never edits.
-
-A subagent is stateless and sees nothing of your session, so the prompt carries the work:
-the acceptance criteria in full, the files to read, and what you already know is risky. Under
-Devin CLI it also has **no shell** (only read and search, whatever the agent file's `tools`
-line says, verified 2026-12-04), so **paste the diff and the changed paths into the prompt**
-rather than telling it to run `git diff`.
-
-For each finding: fix it (red-first if it reports a bug) or write in the PR body why not.
-A disagreement you cannot settle goes to the human, not round in circles.
+Comment on the issue (`PostComment` / `save_comment`) with the PR link, what you did and how you
+verified it, and move the issue to in-review.
 
 ## 8. Hand over
 
-Run `ship` to bring the PR to the ready gate. Never merge it yourself.
+Run `hand-over` to bring the PR to the ready gate. A person merges it, unless rule 1 of `AGENTS.md`
+says that the option of ADR-0014 is on.

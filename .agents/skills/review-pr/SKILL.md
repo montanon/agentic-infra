@@ -10,7 +10,7 @@ Read the diff as the person who will be paged when it breaks.
 ## Steps
 
 1. Load it: `gh pr view N --json title,body,headRefName,files` and `gh pr diff N`.
-   Read the Linear issue it fixes (`get_issue`): review against its acceptance criteria.
+   Read the Linear issue it fixes (`RetrieveEntities` / `get_issue`): review against its acceptance criteria.
 2. **Correctness first**, in this order:
    - Does it do what the acceptance criteria say, including the error and empty cases?
    - Edge cases: empty input, duplicates, retries, concurrent requests, timezones, limits.

@@ -42,7 +42,7 @@ PUSH = "git " + "push"
 
 
 def _refusal(command: str, branch: str = "feat/work", base: str | None = "dev") -> str | None:
-    return guard.refusal(command, cwd=None, current_branch=lambda _cwd: branch, pr_base=lambda _args: base)
+    return guard.refusal(command, cwd=None, current_branch=lambda _cwd: branch, pr_base=lambda _args, _cwd: base)
 
 
 # --- force pushes ------------------------------------------------------------------
@@ -95,6 +95,7 @@ BLOCKED_PUSHES = [
     # --repo names the remote, so every positional is a refspec.
     f"{PUSH} --repo=origin --force main",
     f"{PUSH} --repo origin --delete main",
+    f"timeout -k 5 60 {PUSH} -f origin main",
 ]
 
 
@@ -111,7 +112,7 @@ def test_force_push_with_no_refspec_is_judged_by_the_current_branch() -> None:
 
 
 def test_unknown_current_branch_fails_closed_for_an_implicit_force_push() -> None:
-    assert guard.refusal(f"{PUSH} --force", current_branch=lambda _cwd: None, pr_base=lambda _a: "dev")
+    assert guard.refusal(f"{PUSH} --force", current_branch=lambda _cwd: None, pr_base=lambda _a, _cwd: "dev")
 
 
 ALLOWED = [
@@ -146,18 +147,54 @@ def test_safe_commands_pass(command: str) -> None:
 # --- merges ------------------------------------------------------------------------
 
 
-# `gh pr merge` as written directly and behind gh's global flags.
-GH_PR_MERGES = ["gh pr merge 3226 --merge", "gh -R o/r pr merge 3226 --merge"]
+# The one form that merges a ready pull request (ADR-0014): its number and the commit that was reviewed.
+SHA = "0123456789abcdef0123456789abcdef01234567"
+MERGE = f"gh pr merge 3226 --merge --match-head-commit {SHA}"
 
 
-def test_gh_pr_merge_into_main_is_blocked_and_into_dev_is_left_to_the_ask_rule() -> None:
-    for command in GH_PR_MERGES:
-        assert _refusal(command, base="main"), command
-        assert _refusal(command, base="dev") is None, command
+def test_gh_pr_merge_goes_only_into_dev() -> None:
+    assert _refusal(MERGE, base="dev") is None
+    # A layer of a stack has another branch as its base, and merging it can land the whole stack.
+    for base in ["main", "master", "feat/below", None]:
+        assert _refusal(MERGE, base=base), base
 
 
-def test_gh_pr_merge_with_an_unresolvable_base_fails_closed() -> None:
-    assert _refusal("gh pr merge 3226 --merge", base=None)
+OTHER_PR_MERGES = [
+    "gh pr merge",
+    "gh pr merge 3226 --merge",
+    "gh pr merge feat/x --merge",
+    f"gh pr merge --merge --match-head-commit {SHA}",
+    f"{MERGE} --auto",
+    f"{MERGE} --admin",
+    f"gh pr merge --subject 17 3226 --match-head-commit {SHA}",
+    # Another repository, before or after the subcommand.
+    f"gh -R o/r pr merge 3226 --merge --match-head-commit {SHA}",
+    f"gh pr -R o/r merge 3226 --merge --match-head-commit {SHA}",
+    f"{MERGE} -Ro/r",
+    f"GH_REPO=o/r {MERGE}",
+    # Something else in the command can change what is merged after its base was read.
+    f"gh pr edit 3226 --base main && {MERGE}",
+    f"git switch dev && {MERGE}",
+    f"cd ../other && {MERGE}",
+    f"bash -c '{MERGE}'",
+    # Nor hidden behind another program, a flag or a variable.
+    f"timeout 60 {MERGE}",
+    f"env -u X nice -n 5 {MERGE}",
+    "gh pr -t x merge 42 --merge",
+    "gh -b x pr merge 42",
+    "$(which gh) pr merge 42",
+    "$GH pr merge 42",
+]
+
+
+@pytest.mark.parametrize("command", OTHER_PR_MERGES)
+def test_any_other_way_to_write_gh_pr_merge_is_blocked(command: str) -> None:
+    assert _refusal(command, base="dev"), command
+
+
+@pytest.mark.parametrize("command", ["gh pr comment 4 --body merge", "gh pr list --search merge"])
+def test_a_gh_pr_command_that_only_mentions_a_merge_passes(command: str) -> None:
+    assert _refusal(command) is None, command
 
 
 # `gh stack merge` lands every layer up to the chosen PR in the stack's trunk (ADR-0010).
@@ -166,6 +203,8 @@ STACK_MERGES = [
     "gh stack merge 42 --squash",
     "gh stack merge --yes --rebase",
     "gh -R o/r stack merge 42",
+    "gh stack -R o/r merge 42",
+    "timeout 9 gs merge",
     "gs merge",
     "cd web && gh stack merge 3",
 ]
@@ -187,6 +226,7 @@ API_MERGES = [
     "gh api -X PUT repos/o/r/pulls/12/merge -f merge_method=merge",
     "gh api --method PUT repos/o/r/pulls/12/merge-async",
     "gh api repos/o/r/pulls/12/merge -f sha=abc",
+    "timeout 9 gh api -X PUT repos/o/r/pulls/12/merge",
     "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'",
     "gh api -X POST repos/o/r/merges -f base=main -f head=dev",
 ]
@@ -302,6 +342,7 @@ def test_settings_wire_both_hooks_and_ask_for_merges() -> None:
     assert ".agents/hooks/ruff_on_edit.py" in post
     assert ".agents/hooks/field_guide.py" in json.dumps(settings["hooks"]["SessionStart"])
     ask = settings["permissions"]["ask"]
+    # Agents merging into dev is an option that is off (ADR-0014): the pull request that turns it on changes this line.
     assert "Bash(gh pr merge *)" in ask
     assert "Bash(gh api */merge*)" in ask
     assert "Bash(gh stack merge*)" in ask

@@ -1,4 +1,4 @@
-# One entry point for every gate. CI runs the same targets, so "green locally" means green in CI.
+# One entry point for every gate. CI runs the same checks, so prove a change here before pushing (ADR-0015).
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
 WEB := cd web &&
@@ -85,7 +85,7 @@ secrets: ## Scan git history and the working tree for secrets
 	gitleaks git --redact --no-banner .
 	gitleaks dir --redact --no-banner .
 
-check: lint test contracts ## Everything CI runs, except red-first and tla
+check: lint test contracts ## Everything CI runs, except red-first, tla, the secret scan and the web build
 
 check-fast: ## Quick pre-push loop
 	uv run ruff check .

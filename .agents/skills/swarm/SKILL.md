@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: Build one Linear issue with a small agent swarm, with an Opus planner that decides and writes the acceptance tests, Sonnet workers in separate worktrees, two read-only review lenses and a neutral reconciler for merge conflicts, delivered as a stack of PRs (one layer per task), then hand over with `ship`. Use for L issues, or when asked to "use the swarm", "parallelise this issue" or "run workers". S and M issues use `implement-issue` instead.
+description: Build one Linear issue with a small agent swarm, with an Opus planner that decides and writes the acceptance tests, Sonnet workers in separate worktrees, two read-only review lenses and a neutral reconciler for merge conflicts, delivered as a stack of PRs (one layer per task), then hand over with `hand-over`. Use for L issues, or when asked to "use the swarm", "parallelise this issue" or "run workers". S and M issues use `implement-issue` instead.
 ---
 
 # Build an issue with a swarm
@@ -19,6 +19,7 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
 | Reconciler | `.agents/agents/swarm-reconciler.md` | sonnet | only to resolve a conflict |
 | Review lens: diff | `.agents/agents/review-diff.md` | sonnet | no |
 | Review lens: codebase | `.agents/agents/review-codebase.md` | opus | no |
+| Review lens: design | `.agents/agents/review-design.md` | sonnet | no |
 
 ## Rules
 
@@ -52,7 +53,7 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
 
 ## Steps
 
-1. **Load the issue** as in `implement-issue` (Linear `get_issue`, move to In Progress, assign).
+1. **Load the issue** as in `implement-issue` (read it in Linear, move to In Progress, assign).
    `git fetch origin` and note the base: the SHA of `origin/dev` (ADR-0011).
 2. **Plan.** Run `swarm-planner` with the issue text. Show the plan to the human (size,
    decisions, layers, tasks, shared files) and get a yes. If it is S or M, switch to
@@ -88,10 +89,10 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
    prints nothing, and `git diff <base> feat/<issue>-<n>-<task> | grep -E '^\+.*(noqa|type: ignore|eslint-disable)'`
    finds nothing the plan asked for. Undo any you find and fix the code instead.
 8. **Review**: one `review-diff` per layer (base: the layer below; for layer 1, the base SHA)
-   and one `review-codebase` on the top layer, all in parallel. Keep findings with a real
-   failure scenario; send each to the worker of that layer, on the layer branch; then cascade
+   and one `review-codebase` on the top layer, plus `review-design` if a layer touches a screen,
+   all in parallel. Keep findings with a real failure scenario; send each to the worker of that layer, on the layer branch; then cascade
    with `gh stack rebase --upstack` from that layer. Repeat at most twice.
-9. **Hand over** with `ship`:
+9. **Hand over** with `hand-over`:
 
    ```bash
    gh stack link --base dev --open feat/<issue>-1-<task> feat/<issue>-2-<task>   # bottom to top
@@ -109,8 +110,9 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
 
 - **Claude Code.** Put the main session on Opus (`/model opus`) and run `swarm-planner` with
   the Agent tool. Start the workers with the Agent tool, `subagent_type: swarm-worker`,
-  `isolation: "worktree"`, several in one message so they run in parallel. Subagents cannot
-  start subagents, so your session dispatches everyone. `.worktreeinclude` copies the
+  `isolation: "worktree"`, several in one message so they run in parallel. Your session
+  dispatches everyone; workers do not start subagents of their own, so one place holds the plan.
+  Worktrees start from your current branch (`worktree.baseRef`). `.worktreeinclude` copies the
   git-ignored files a worktree needs. The worktrees live in `.claude/worktrees/`
   (git-ignored); remove leftovers with `git worktree prune` after step 6.
 - **Devin CLI.** The same files are read from `.agents/agents/`. Devin subagents share your
