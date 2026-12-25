@@ -3,6 +3,12 @@
 From nothing to your first merged pull request, in about 30 minutes. Agents: read
 [AGENTS.md](AGENTS.md) instead.
 
+**This is for real development of a product that will be kept, and it is slow on purpose**
+(ADR 0013): every change has an issue, tests first, an independent review, all the checks and one
+merge at a time. Expect some 10 minutes of checks here and another 12 in CI for each push, and 20 to
+25 minutes for each merge into `dev`. For a hackathon, read
+[If you have two days](docs/hackathon-mode.md) first: this base does not fit one as it is.
+
 ## 1. Accounts
 
 | Account | Why | How |
@@ -101,9 +107,9 @@ bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id
 - **Branches** (ADR 0011): every branch starts from `origin/dev` and its PR targets `dev`.
   `main` only changes through a `dev → main` PR that a person opens and merges when `dev` is
   green and the demo works.
-- **Merging** is done by a person, never by an agent. At the hackathon the author merges their
-  own PR once `pr.sh ready` prints `READY` (CI green, review lenses done); ask someone for a
-  look when the change touches shared files or the demo path.
+- **Merging** is done by a person, never by an agent. The author may merge their own PR once
+  `pr.sh ready` prints `READY` (CI green, review lens done); ask someone for a look when the
+  change touches shared files.
 - **Stacks** (L issues, ADR 0010): the swarm opens one PR per task, each based on the one
   below; review them layer by layer. `bash .agents/scripts/pr.sh ready-stack <top PR>` must
   print `READY` for every layer. Then a person merges the top PR (web or
@@ -148,23 +154,3 @@ red-first check rejecting a weak test, then passing on a test that reproduces th
 | `pr.sh` fails | `gh auth status` and `jq --version` |
 
 More known issues: `.agents/skills/corpus/stack/pitfalls.md`.
-
-## 8. Hackathon weekend (5-6 December)
-
-Full schedule: `.agents/skills/corpus/hackathon/schedule.md`. Building runs from Saturday 17:30
-to **Sunday 13:00** (submission deadline).
-
-| When | Do |
-|---|---|
-| Before Saturday | Everyone completes sections 1-6; one practice PR each |
-| Saturday 16:00-17:30 | Kickoff and track presentation: run `/corpus kickoff` to record the rules; shape the epic in Linear (`shape-epic`) |
-| Saturday 17:30-19:30 | Fix the shared decisions as ADRs; split into vertical-feature issues (`split-issues`); the contracts owner builds the walking skeleton and shared contracts while the others scout their features |
-| Saturday night | One feature per person; `swarm` on L issues; small PRs; merge as soon as `READY` |
-| Sunday 10:00 | Feature freeze: only fixes and the demo path |
-| Sunday 12:30 | Submission ready; 13:00 deadline |
-| Sunday 13:45 | Live demo at the table: rehearse it once before |
-
-Roles: each person **plans** their own feature (their agent session is the swarm's planner);
-one **contracts owner** builds the walking skeleton and the shared API schema and models
-first; each person merges their own PRs once `READY`; one **demo owner** keeps the demo
-path working from Saturday night on.

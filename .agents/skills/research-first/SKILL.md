@@ -18,7 +18,7 @@ Write 3 to 6 lines before searching:
 
 - **Task:** what will be produced, and for whom.
 - **Context that changes the answer:** jurisdiction (usually Chile), stack and versions
-  (`.agents/skills/corpus/stack/versions.md`), constraints, the hackathon deadline.
+  (`.agents/skills/corpus/stack/versions.md`), constraints, the deadline.
 - **What good looks like:** how a good result is recognised (the Linear issue's acceptance
   criteria, when there is one).
 

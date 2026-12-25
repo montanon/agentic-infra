@@ -4,6 +4,11 @@ This is the one set of instructions for every coding agent working in this repos
 Claude Code (via `CLAUDE.md`, which imports this file), Codex, Cursor, Copilot, Gemini and any
 tool that reads `AGENTS.md`. People should read [ONBOARDING.md](ONBOARDING.md) first.
 
+**What this is for.** Real development of a product that will be kept, slow on purpose (ADR-0013):
+every change has an issue, tests first, an independent review, all the checks and one merge at a
+time. When time is short, cut scope in Linear, not gates. `docs/hackathon-mode.md` is a proposal,
+not active: apply nothing of it unless an accepted ADR turns it on.
+
 **The repository.** A Python backend (`app/`: FastAPI, SQLAlchemy 2, Alembic, managed with uv)
 and a TypeScript frontend (`web/`: React, Vite, strict TypeScript). Work is tracked in Linear;
 decisions are recorded in `docs/adr/`; facts about the outside world live in the `corpus` skill.
@@ -207,13 +212,7 @@ adapter stops pointing there.
 - **Windows**: `make link-agents` (part of `make setup`) uses directory junctions when symlinks
   are unavailable.
 
-## 13. Time-boxed work (the hackathon)
-
-Speed comes from small PRs and a walking skeleton, not from skipping gates. Build the thinnest
-end-to-end slice first and keep the demo path tested. When time is short, cut scope in Linear,
-not gates. Submission is **Sunday 13:00**; see `.agents/skills/corpus/hackathon/schedule.md`.
-
-## 14. Changing these instructions
+## 13. Changing these instructions
 
 This file, the rules and the skills change through a PR like any code. A change that loosens a
 hard rule or a gate needs an ADR.
