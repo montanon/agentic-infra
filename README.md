@@ -57,7 +57,7 @@ Node 22 (also in non-interactive shells, which agents use), and Linear signed in
 | API drift | CI regenerates the frontend's API types and fails on any difference |
 | Migrations | One Alembic head; upgrade, downgrade, upgrade; models match migrations |
 | TLA+ | Each spec passes, and a planted-bug variant must fail (`specs/`) |
-| Hooks | Block rewrites of `main`, merges into it and `gh stack merge`; format Python; send back unproven "ready" claims |
+| Hooks | Block rewrites of `main`, merges into it, `gh stack merge`, and containers that can take over the computer; format Python; send back unproven "ready" claims |
 
 ## Layout
 

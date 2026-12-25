@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""PreToolUse(Bash) guard: block destructive pushes to protected branches and merges into main.
+"""PreToolUse(Bash) guard: block destructive pushes to protected branches, merges into main and
+containers that can take over the computer.
 
 Claude Code blocks a tool call only on exit code 2 (stderr is shown to Claude); every other
 code lets the call through. So every refusal here exits 2, and a command this guard cannot
@@ -22,6 +23,11 @@ endpoint and the GraphQL merge mutations (which bypass ``gh pr merge``), and ``/
 (branch merge) writes into ``main``. ``gh stack merge`` (and its ``gs merge`` alias) is
 always refused: it lands every layer of a stack in the stack's trunk, whatever the top PR's
 base. Every other merge is an ``ask`` rule in ``.claude/settings.json``.
+
+Containers: one with every privilege, with the computer's devices or with a whole system inside can
+take the screen of the person who works here, as happened once. It is judged on the raw text, heredocs too:
+the one that did it was in a script written and started by the same command. A script from an earlier
+command is not seen here; AGENTS.md rule 11 covers it.
 
 Stdlib only; runs under any ``python3``.
 """
@@ -552,6 +558,61 @@ def merge_refusal(argv: list[str], pr_base: BaseFn, cwd: str | None = None) -> s
     return None
 
 
+# --- containers ------------------------------------------------------------------
+
+_COMMAND_ENDS = re.compile(r"[;&|()\n]")
+_COMPOSE_PRIVILEGED = re.compile(r"^[ \t]*privileged:[ \t]*(true|yes|on)\b", re.MULTILINE | re.IGNORECASE)
+_HOST_DEVICE = re.compile(r"/dev(/?|/(tty|dri|input|console|fb|kvm|mem|uinput).*)")
+_SYSTEM_INIT = re.compile(r"(/usr)?(/s?bin/init|/lib/systemd/systemd)")
+_ALL_CAPABILITIES = re.compile(r"(CAP_)?(ALL|SYS_ADMIN|SYS_TTY_CONFIG)", re.IGNORECASE)
+
+
+def _container_args(words: list[str]) -> list[str]:
+    """What follows ``docker`` or ``podman`` when it is the program that runs, not a word in a text."""
+    for i, word in enumerate(words):
+        name = Path(word).name
+        if name in {"docker", "podman"}:
+            return words[i + 1 :]
+        prefix = word in _RESERVED or name in _WRAPPERS | _SHELLS or _ASSIGNMENT.match(word) or word.startswith("-")
+        if not prefix and not word[:1].isdigit():
+            break
+    return []
+
+
+def _takes_over(args: list[str]) -> bool:
+    for i, arg in enumerate(args):
+        flag, _, value = arg.partition("=")
+        value = value or (args[i + 1] if i + 1 < len(args) else "")
+        if arg.startswith("-v/"):
+            flag, value = "-v", arg[2:]
+        if flag == "--privileged" and arg not in {"--privileged=false", "--privileged=0"}:
+            return True
+        if flag in {"--device", "-v", "--volume"} and _HOST_DEVICE.fullmatch(value.split(":")[0]):
+            return True
+        if flag == "--device" and value.startswith("/dev"):
+            return True
+        if flag == "--cap-add" and _ALL_CAPABILITIES.fullmatch(value):
+            return True
+        if any(_HOST_DEVICE.fullmatch(m) for m in re.findall(r"(?:source|src)=([^,]*)", arg)):
+            return True
+        if _SYSTEM_INIT.fullmatch(arg) or (flag == "--entrypoint" and _SYSTEM_INIT.fullmatch(value)):
+            return True
+    return False
+
+
+def container_refusal(command: str) -> str | None:
+    text = re.sub(r"\\\n", " ", command).replace('"', "").replace("'", "")
+    if _COMPOSE_PRIVILEGED.search(text) or any(
+        _takes_over(_container_args(part.split())) for part in _COMMAND_ENDS.split(text)
+    ):
+        return (
+            "a container with every privilege, the computer's devices or a whole system inside can take over the "
+            "computer and close the person's session (AGENTS.md rule 11); use an ordinary container and "
+            "fake commands, or leave it to CI"
+        )
+    return None
+
+
 # --- entry -------------------------------------------------------------------------
 
 
@@ -562,6 +623,9 @@ def refusal(
     pr_base: BaseFn = gh_pr_base,
 ) -> str | None:
     """Why ``command`` is refused, or None to let it run."""
+    why = container_refusal(command)
+    if why:
+        return why
     try:
         commands = list(simple_commands(command))
     except Refusal as exc:

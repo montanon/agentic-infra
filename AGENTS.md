@@ -83,6 +83,7 @@ Run the tests for what you changed first (`uv run pytest tests/test_items.py -q`
 | 8 | **Do not weaken a gate to pass it.** No new `noqa`, `type: ignore`, `eslint-disable` or rule ignore without a one-line reason; changing a rule needs an ADR | Review (`review-pr`) |
 | 9 | **One issue per branch and PR** (a swarm issue: one stack, one layer per task, ADR 0010). Note unrelated problems as new Linear issues | Review |
 | 10 | **Facts about the event, sponsors and the SEIA come from the corpus or a cited source**, never from memory | Review; `corpus` skill |
+| 11 | **Never take over the computer you run on.** No privileged container, none with its devices (`/dev`) or with systemd inside, no virtual machine, nothing that opens a window: in one project a container closed the person's session. Test with ordinary containers and fake commands, or in CI | `.agents/hooks/bash_guard.py` for containers in a command; Review for scripts, machines and windows |
 
 ## 5. Definition of done
 
