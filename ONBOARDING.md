@@ -5,8 +5,9 @@ From nothing to your first merged pull request, in about 30 minutes. Agents: rea
 
 **This is for real development of a product that will be kept, and it is slow on purpose**
 (ADR 0013): every change has an issue, tests first, an independent review, all the checks and one
-merge at a time. Expect some 10 minutes of checks here and another 12 in CI for each push, and 20 to
-25 minutes for each merge into `dev`. For a hackathon, read
+merge at a time. In one project that grew from this base, each push took some 10 minutes of checks on
+the computer and another 12 in CI, and each merge into `dev` 20 to 25 minutes; on the fresh base it is
+a few minutes at most. For a hackathon, read
 [If you have two days](docs/hackathon-mode.md) first: this base does not fit one as it is.
 
 ## 1. Accounts

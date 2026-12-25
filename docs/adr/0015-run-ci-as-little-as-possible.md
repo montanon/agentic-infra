@@ -7,10 +7,9 @@ CI ran on every push of a pull request and again on `dev` after each merge. A pu
 up to date with `dev` (`pr.sh ready`), so the run after merging tried the same files again. And each pull request ran
 several times: when it was opened, after its review, and each time that another one entered before it.
 
-In a public repository, like this one, GitHub's CI is free: here the reason is **time**. Each run is some 12 minutes in
-which nobody can merge (ADR-0013). In a private project that starts from this base the reason is also **money**: GitHub
-charges each job rounded up to the minute once the free ones of the month run out. One such project ran out of them in
-its first month, and about a fifth had gone to the runs after merging into `dev`.
+In a public repository, like this one, GitHub's CI is free: here the reason is **time**. Each run is time in which
+nobody can merge (some 12 minutes in the project of ADR-0013). In a private project that starts from this base the reason
+is also **money**: GitHub charges each job rounded up to the minute once the free ones of the month run out.
 
 ## Decision
 - **Nothing runs when `dev` changes.** Every workflow runs on pull requests and on `main`. This amends ADR-0011. While a
