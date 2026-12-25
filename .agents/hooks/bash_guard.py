@@ -566,6 +566,12 @@ def _pr_merge_refusal(command: str, pr_base: BaseFn, cwd: str | None) -> str | N
     return None
 
 
+def _only_searches(argv: list[str]) -> bool:
+    """Whether the words can only be what to look for: these programs run none of them."""
+    name = Path(argv[0]).name if argv else ""
+    return name in {"grep", "egrep", "fgrep", "rg"} or _git_subcommand(argv)[0] in {"log", "grep"}
+
+
 def _says_merge(argv: list[str], group: str) -> bool:
     """Whether the words are ``group merge``, also with flags between them, whatever program is in front."""
     return any(
@@ -575,6 +581,8 @@ def _says_merge(argv: list[str], group: str) -> bool:
 
 
 def merge_refusal(argv: list[str], command: str, pr_base: BaseFn, cwd: str | None = None) -> str | None:
+    if _only_searches(argv):
+        return None
     # `gs` is the wrapper `gh stack alias` installs for `gh stack`.
     if _says_merge(argv, "stack") or _says_merge(argv, "gs"):
         return _STACK_MERGE

@@ -118,6 +118,28 @@ def test_an_ordinary_command_behind_a_wrapper_passes(command: str) -> None:
     assert _refusal(command) is None, command
 
 
+@pytest.mark.parametrize(
+    "command",
+    ["grep -rn pr merge docs", "rg stack merge docs", "git log --grep pr merge", "git grep -n pr merge"],
+)
+def test_looking_for_the_words_of_a_merge_passes(command: str) -> None:
+    assert _refusal(command) is None, command
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"grep -q x notes.md && {PR_MERGE} 3",
+        f"git grep x | xargs -I X {PR_MERGE} X",
+        f"git bisect run {PR_MERGE} 3",
+        f"git submodule foreach {PR_MERGE} 3",
+        f"echo {PR_MERGE} 3 | xargs -I X sh -c X",
+    ],
+)
+def test_a_merge_next_to_a_search_is_still_judged(command: str) -> None:
+    assert _refusal(command), command
+
+
 TAKES_OVER = [
     f"sudo -u root {RUN} {ALL} img",
     f"timeout -s KILL 60 {RUN} {ALL} img",
