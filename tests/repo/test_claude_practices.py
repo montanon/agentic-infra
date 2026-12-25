@@ -3,9 +3,25 @@
 https://code.claude.com/docs/en/best-practices, /hooks, /memory and /skills, read 2026-12-23.
 """
 
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+SETTINGS = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+
+
+def test_the_guard_also_blocks_when_it_crashes_or_hangs() -> None:
+    """Without `onFailure`, Claude Code runs the command when the hook fails or times out (needs 2.1.295 or later)."""
+    (hook,) = [h for entry in SETTINGS["hooks"]["PreToolUse"] for h in entry["hooks"]]
+    assert "bash_guard.py" in hook["command"]
+    assert hook["onFailure"] == "block"
+    assert 0 < hook["timeout"] <= 60
+
+
+def test_secrets_are_denied() -> None:
+    deny = set(SETTINGS["permissions"]["deny"])
+    names = ("./.env", "./.env.*", "./**/.env", "./**/.env.*", "./secrets/**")
+    assert {f"Read({name})" for name in names} <= deny
 
 
 def test_agent_instructions_stay_short() -> None:
