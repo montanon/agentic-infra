@@ -76,7 +76,7 @@ _PUSH_DESTRUCTIVE_LONG = {"--force", "--force-with-lease", "--force-if-includes"
 
 # Runtime aliases: Optional, not `X | None`, so the guard also runs on a stock python3.9.
 BranchFn = Callable[[Optional[str]], Optional[str]]
-BaseFn = Callable[[list[str]], Optional[str]]
+BaseFn = Callable[[list[str], Optional[str]], Optional[str]]
 
 
 class Refusal(Exception):
@@ -406,10 +406,11 @@ def _gh_subcommand(argv: list[str]) -> tuple[list[str], list[str]]:
     return flags, argv[i:]
 
 
-def gh_pr_base(selector: list[str]) -> str | None:
+def gh_pr_base(selector: list[str], cwd: str | None) -> str | None:
     try:
         out = subprocess.run(
             ["gh", "pr", "view", *selector, "--json", "baseRefName", "--jq", ".baseRefName"],
+            cwd=cwd or None,
             capture_output=True,
             text=True,
             timeout=20,
@@ -516,11 +517,11 @@ _STACK_MERGE = "merging a stack lands every layer below the chosen PR in its tru
 _PR_MERGE = re.compile(r"gh pr merge (\d+) --merge --match-head-commit [0-9a-f]{40}")
 
 
-def _pr_merge_refusal(command: str, pr_base: BaseFn) -> str | None:
+def _pr_merge_refusal(command: str, pr_base: BaseFn, cwd: str | None) -> str | None:
     form = _PR_MERGE.fullmatch(command.strip())
     if form is None:
         return "write it alone and exactly as: gh pr merge NUMBER --merge --match-head-commit FULL_SHA (ADR-0014)"
-    base = pr_base([form.group(1)])
+    base = pr_base([form.group(1)], cwd)
     if base is None:
         return "gh pr merge: could not resolve the PR's base branch, so a merge into main cannot be ruled out"
     if base in MERGE_PROTECTED:
@@ -543,7 +544,7 @@ def merge_refusal(argv: list[str], command: str, pr_base: BaseFn, cwd: str | Non
     if _says_merge(argv, "stack") or _says_merge(argv, "gs"):
         return _STACK_MERGE
     if _says_merge(argv, "pr"):
-        return _pr_merge_refusal(command, pr_base)
+        return _pr_merge_refusal(command, pr_base, cwd)
     _, rest = _gh_subcommand(argv)
     if not rest or rest[0] != "api":
         return None

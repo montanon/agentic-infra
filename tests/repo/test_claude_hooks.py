@@ -42,7 +42,7 @@ PUSH = "git " + "push"
 
 
 def _refusal(command: str, branch: str = "feat/work", base: str | None = "dev") -> str | None:
-    return guard.refusal(command, cwd=None, current_branch=lambda _cwd: branch, pr_base=lambda _args: base)
+    return guard.refusal(command, cwd=None, current_branch=lambda _cwd: branch, pr_base=lambda _args, _cwd: base)
 
 
 # --- force pushes ------------------------------------------------------------------
@@ -112,7 +112,7 @@ def test_force_push_with_no_refspec_is_judged_by_the_current_branch() -> None:
 
 
 def test_unknown_current_branch_fails_closed_for_an_implicit_force_push() -> None:
-    assert guard.refusal(f"{PUSH} --force", current_branch=lambda _cwd: None, pr_base=lambda _a: "dev")
+    assert guard.refusal(f"{PUSH} --force", current_branch=lambda _cwd: None, pr_base=lambda _a, _cwd: "dev")
 
 
 ALLOWED = [
