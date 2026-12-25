@@ -19,16 +19,16 @@ clicks, from opening the screen to being done, also when something goes wrong on
 
 Look for:
 
-1. **What can be misread**: an estimate that looks confirmed, old data that looks current, figures
-   that do not add up, units or dates that can be taken for others. Do the sums.
+1. **What can be misread**: a provisional value that looks final, old data that looks current,
+   figures that do not add up, units or dates that can be taken for others. Do the sums.
 2. **Dead ends**: an action with no undo and no warning, a mistake that cannot be corrected, a state
    with no screen (empty, loading, error, offline, permission denied).
 3. **Reach and reading**: touch targets under 44 px, contrast under 4.5:1, meaning given by colour
    alone, text or buttons lost at 200 % text size, names long enough to be cut, no way with the keyboard.
 4. **One meaning per sign**: the same icon or colour doing two jobs across screens.
 5. **Words**: short and plain, in the language of the people who use it; every icon-only button named.
-6. **Privacy**: personal data visible when it is meant to be hidden, a camera or a microphone that
-   opens by itself.
+6. **Privacy**: personal data visible when it is meant to be hidden, a device sensor or permission
+   that turns on by itself.
 
 Say what you could not check from an image. Report each finding as:
 screen · what is wrong · what the person ends up believing or doing · the exact change (text, value
