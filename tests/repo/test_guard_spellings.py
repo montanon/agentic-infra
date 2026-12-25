@@ -118,6 +118,49 @@ def test_an_ordinary_command_behind_a_wrapper_passes(command: str) -> None:
     assert _refusal(command) is None, command
 
 
+TAKES_OVER = [
+    f"sudo -u root {RUN} {ALL} img",
+    f"timeout -s KILL 60 {RUN} {ALL} img",
+    f"env -u FOO {RUN} {ALL} img",
+    f"echo x | xargs -I X {RUN} {ALL} X",
+    f"doas -u root {RUN} {ALL} img",
+    f"nsenter -t 1 -m {RUN} {ALL} img",
+    f"docker-compose run {ALL} api",
+    f"podman-compose run {ALL} api",
+    f"docker --context x run {ALL} img",
+    f"docker container run {ALL} img",
+    "docker run --privi\\\nleged img",
+    f"{RUN} -itv /dev:/dev img",
+    f"{RUN} -itv/dev:/dev img",
+    f"{RUN} -v=/dev:/dev img",
+    "docker create --mount=type=bind,source=/dev,target=/dev img",
+    f"{RUN} --cap-add=NET_ADMIN,ALL img",
+    f"{RUN} --device-cgroup-rule 'c *:* rwm' img",
+    "podman run --systemd=always img",
+    "podman run --systemd always img",
+]
+
+
+@pytest.mark.parametrize("command", TAKES_OVER)
+def test_another_spelling_does_not_hide_a_container_that_takes_over(command: str) -> None:
+    why = _refusal(command)
+    assert why is not None and "whole system" in why, command
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"sudo -u root {RUN} --rm img",
+        f"{RUN} -itv /home/a/dev:/src img",
+        f"{RUN} -it --env v /dev img",
+        "docker-compose up -d db",
+        "podman run --systemd=false img",
+    ],
+)
+def test_ordinary_containers_still_run(command: str) -> None:
+    assert _refusal(command) is None, command
+
+
 def test_the_base_of_a_pull_request_is_read_where_the_command_runs(tmp_path: Path) -> None:
     """The hook starts in another folder, whose repository can have a pull request with the same number."""
     fake = tmp_path / "bin" / "gh"

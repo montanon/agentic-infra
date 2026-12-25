@@ -605,6 +605,9 @@ def merge_refusal(argv: list[str], command: str, pr_base: BaseFn, cwd: str | Non
 
 # --- containers ------------------------------------------------------------------
 
+_CONTAINER_PROGRAMS = {"docker", "podman", "nerdctl", "docker-compose", "podman-compose"}
+# `-v /dev:/dev`, also behind other short flags and with the value stuck to it: `-itv/dev:/dev`.
+_SHORT_VOLUME = re.compile(r"-[a-zA-Z]*?v(?:=?(/.*))?")
 _COMMAND_ENDS = re.compile(r"[;&|()\n]")
 _COMPOSE_PRIVILEGED = re.compile(r"^[ \t]*privileged:[ \t]*(true|yes|on)\b", re.MULTILINE | re.IGNORECASE)
 _HOST_DEVICE = re.compile(r"/dev(/?|/(tty|dri|input|console|fb|kvm|mem|uinput).*)")
@@ -613,12 +616,17 @@ _ALL_CAPABILITIES = re.compile(r"(CAP_)?(ALL|SYS_ADMIN|SYS_TTY_CONFIG)", re.IGNO
 
 
 def _container_args(words: list[str]) -> list[str]:
-    """What follows ``docker`` or ``podman`` when it is the program that runs, not a word in a text."""
+    """What follows ``docker`` or ``podman`` when it is the program that runs, not a word in a text.
+
+    Behind a wrapper any word can come first: the values of its options are not known here.
+    """
+    wrapped = False
     for i, word in enumerate(words):
         name = Path(word).name
-        if name in {"docker", "podman"}:
+        if name in _CONTAINER_PROGRAMS:
             return words[i + 1 :]
-        prefix = word in _RESERVED or name in _WRAPPERS | _SHELLS or _ASSIGNMENT.match(word) or word.startswith("-")
+        wrapped = wrapped or name in _WRAPPERS | _SHELLS
+        prefix = wrapped or word in _RESERVED or _ASSIGNMENT.match(word) or word.startswith("-")
         if not prefix and not word[:1].isdigit():
             break
     return []
@@ -628,15 +636,18 @@ def _takes_over(args: list[str]) -> bool:
     for i, arg in enumerate(args):
         flag, _, value = arg.partition("=")
         value = value or (args[i + 1] if i + 1 < len(args) else "")
-        if arg.startswith("-v/"):
-            flag, value = "-v", arg[2:]
+        volume = _SHORT_VOLUME.fullmatch(arg)
+        if volume:
+            flag, value = "-v", volume.group(1) or value
         if flag == "--privileged" and arg not in {"--privileged=false", "--privileged=0"}:
             return True
         if flag in {"--device", "-v", "--volume"} and _HOST_DEVICE.fullmatch(value.split(":")[0]):
             return True
-        if flag == "--device" and value.startswith("/dev"):
+        if flag == "--device-cgroup-rule" or (flag == "--device" and value.startswith("/dev")):
             return True
-        if flag == "--cap-add" and _ALL_CAPABILITIES.fullmatch(value):
+        if flag == "--cap-add" and any(_ALL_CAPABILITIES.fullmatch(name) for name in value.split(",")):
+            return True
+        if flag == "--systemd" and value == "always":
             return True
         if any(_HOST_DEVICE.fullmatch(m) for m in re.findall(r"(?:source|src)=([^,]*)", arg)):
             return True
@@ -646,7 +657,13 @@ def _takes_over(args: list[str]) -> bool:
 
 
 def container_refusal(command: str) -> str | None:
-    text = re.sub(r"\\\n", " ", command).replace('"', "").replace("'", "")
+    """Refuse a container that can take over the computer, in the spellings that people and agents use.
+
+    It reads the command and nothing else. Out of its sight, for the review: what a script, an alias, a variable or a
+    compose file runs, a command inside backticks, Docker's own API or socket, another computer, and other tools that
+    start a whole system.
+    """
+    text = command.replace("\\\n", "").replace('"', "").replace("'", "")
     if _COMPOSE_PRIVILEGED.search(text) or any(
         _takes_over(_container_args(part.split())) for part in _COMMAND_ENDS.split(text)
     ):
