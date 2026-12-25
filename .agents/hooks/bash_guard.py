@@ -86,50 +86,81 @@ class Refusal(Exception):
 # --- tokenizing --------------------------------------------------------------
 
 
-_HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+_HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+
+
+def _goes_on(line: str) -> bool:
+    """Whether an odd backslash at its end joins the line with the next one."""
+    return (len(line) - len(line.rstrip("\\"))) % 2 == 1
 
 
 def _strip_heredocs(command: str) -> str:
-    """Drop heredoc bodies: they are data (a commit message), never commands."""
+    """Drop heredoc bodies: they are data (a commit message), never commands.
+
+    A body that never ends is kept: more likely what opened it was not a heredoc (a text, ``1<<N``).
+    """
     out: list[str] = []
+    body: list[str] = []
     delimiters: list[str] = []
+    goes_on = False
     for line in command.split("\n"):
-        if delimiters:
-            if line.strip() == delimiters[0]:
+        if delimiters and not goes_on:
+            body.append(line)
+            if line.strip().startswith(delimiters[0]):
                 delimiters.pop(0)
                 out.append(line.strip())  # keep the terminator so ``EOF)`` still closes
-            elif line.strip().startswith(delimiters[0]):
-                delimiters.pop(0)
-                out.append(line.strip())
+                body = body if delimiters else []
             continue
         out.append(line)
         delimiters.extend(m.group(2) for m in _HEREDOC.finditer(line))
-    return "\n".join(out)
+        goes_on = _goes_on(line)
+    return "\n".join([*out, *body])
 
 
-def _unquoted_newlines_to_separators(command: str) -> str:
+_NEXT = " ; "
+_WORD_ENDS = {*" \t;&|()", _NEXT}
+
+
+def _one_line(command: str) -> str:
+    """The command with a separator for each new line, without comments, without the backslashes that
+    join lines and without the numbers of redirections (the ``2`` of ``2>&1`` is not an argument)."""
     out: list[str] = []
     quote = ""
-    escaped = False
-    for ch in command:
-        if escaped:
-            escaped = False
-        elif ch == "\\" and quote != "'":
-            escaped = True
-        elif quote:
+    i = 0
+    while i < len(command):
+        ch = command[i]
+        if ch == "\\" and quote != "'":
+            pair = command[i : i + 2]
+            if pair != "\\\n":
+                out.append(pair)
+            i += 2
+            continue
+        if quote:
             quote = "" if ch == quote else quote
         elif ch in "'\"":
             quote = ch
+        elif ch == "#" and (not out or out[-1] in _WORD_ENDS):
+            end = command.find("\n", i)
+            i = len(command) if end < 0 else end
+            continue
+        elif ch in "<>":
+            j = len(out)
+            while j and out[j - 1].isdigit():
+                j -= 1
+            if not j or out[j - 1] in _WORD_ENDS:
+                del out[j:]
         elif ch in "\n`":
-            ch = " ; "  # a newline or an unquoted backtick starts another command
+            ch = _NEXT  # a newline or an unquoted backtick starts another command
         out.append(ch)
+        i += 1
     return "".join(out)
 
 
 def _tokens(command: str) -> list[str]:
-    text = _unquoted_newlines_to_separators(_strip_heredocs(command))
+    text = _one_line(_strip_heredocs(command))
     lex = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>")
     lex.whitespace_split = True
+    lex.commenters = ""  # already out; shlex would drop the lines after them too
     return list(lex)
 
 
@@ -651,7 +682,7 @@ def refusal(
             why = push_refusal(rest, where, current_branch)
             if why:
                 return why
-        why = merge_refusal(argv, command, pr_base, cwd) or code_refusal(argv, command)
+        why = merge_refusal(argv, command, pr_base, cwd) or code_refusal(argv, command.replace("\\\n", ""))
         if why:
             return why
     return None

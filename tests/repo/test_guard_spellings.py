@@ -13,6 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 GUARD = Path(__file__).resolve().parents[2] / ".agents" / "hooks" / "bash_guard.py"
 
 # Built from parts so that this file can be written from a command that the guard judges.
@@ -36,6 +38,58 @@ guard = _guard()
 
 def _refusal(command: str, branch: str = "feat/work") -> str | None:
     return guard.refusal(command, current_branch=lambda _cwd: branch, pr_base=lambda _args, _cwd: "dev")
+
+
+HIDDEN = [
+    # The line goes on in the next one.
+    "gh pr \\\nmerge 3 --squash",
+    "gh pr mer\\\nge 3 --squash",
+    f"{PR_MERGE} 3 \\\n  --merge \\\n  --match-head-commit {SHA}",
+    f"{PUSH} -f origin \\\nmain",
+    f"{PUSH} \\\n  --force \\\n  origin main",
+    f"bash -c '{PUSH} -f origin \\\nmain'",
+    # The first line of a heredoc goes on too: what follows is not its body.
+    f"cat <<E > notes.txt \\\n&& {PUSH} -f origin main\nnotes\nE",
+    # Code that a shell reads from a heredoc.
+    "bash <<E\ngh pr \\\nmerge 3\nE",
+    # A comment ends with its line.
+    f"# bring it up to date\n{PUSH} -f origin main",
+    f"git fetch  # first\n{PUSH} -f origin main",
+    f"# it ends in a backslash \\\n{PUSH} -f origin main",
+    f"# don't\n{PUSH} -f origin main",
+    # What looks like a heredoc and is not one.
+    f"echo '<<E'\n{PUSH} -f origin main",
+    f"cat <<<E\n{PUSH} -f origin main\nE",
+    f"echo $((1<<N))\n{PUSH} -f origin main",
+]
+
+
+@pytest.mark.parametrize("command", HIDDEN)
+def test_another_spelling_does_not_hide_a_push_or_a_merge(command: str) -> None:
+    assert _refusal(command), command
+
+
+@pytest.mark.parametrize("tail", ["2>&1", "2>&1 | tail -3", "2>/dev/null", "> log 2>&1"])
+def test_a_redirection_is_not_taken_for_the_branch(tail: str) -> None:
+    command = f"{PUSH} --force origin {tail}"
+    assert _refusal(command, branch="main"), command
+    assert _refusal(command, branch="feat/work") is None, command
+
+
+HARMLESS = [
+    f"{PUSH} -u origin \\\n  feat/work",
+    f"# never {PUSH} -f origin main\ngit status",
+    f"git status  # and not {PUSH} -f origin main",
+    f"cat <<'E' > notes.md\nnever {PUSH} -f origin main \\\nnor {PR_MERGE} 3\nE",
+    f"cat <<A; cat <<B\n{PUSH} -f origin main\nA\n{PUSH} -f origin main\nB\ngit status",
+    f"echo 'a \\\n {PUSH} -f origin main'",
+    "echo a#b $# ${#x}; git status",
+]
+
+
+@pytest.mark.parametrize("command", HARMLESS)
+def test_what_is_only_text_or_an_ordinary_push_passes(command: str) -> None:
+    assert _refusal(command) is None, command
 
 
 def test_the_base_of_a_pull_request_is_read_where_the_command_runs(tmp_path: Path) -> None:
