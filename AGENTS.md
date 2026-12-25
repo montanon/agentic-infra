@@ -16,8 +16,9 @@ The repository is **public under MIT**: everything you commit is published.
 
 ## 1. Start of every session
 
-1. Read the Linear issue you are working on (Linear MCP `get_issue`, plus `list_comments`). No
-   issue, no code: shape or split first (section 2).
+1. Read the Linear issue you are working on, with its comments (Linear MCP `RetrieveEntities`; before,
+   `get_issue` and `list_comments`). No issue, no code: shape or split first (section 2). Linear renamed
+   its tools: the skills give the new name / the earlier one. Use the one that your session has.
 2. `git status` and `git log --oneline -5`: know which branch you are on and what is unpushed.
    Never start work on `main` or `dev`: branch from `origin/dev` (ADR-0011).
 3. `git config core.hooksPath` must print `.githooks`. If it prints nothing, run `make setup`.

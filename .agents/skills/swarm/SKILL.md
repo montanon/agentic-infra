@@ -53,7 +53,7 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
 
 ## Steps
 
-1. **Load the issue** as in `implement-issue` (Linear `get_issue`, move to In Progress, assign).
+1. **Load the issue** as in `implement-issue` (read it in Linear, move to In Progress, assign).
    `git fetch origin` and note the base: the SHA of `origin/dev` (ADR-0011).
 2. **Plan.** Run `swarm-planner` with the issue text. Show the plan to the human (size,
    decisions, layers, tasks, shared files) and get a yes. If it is S or M, switch to

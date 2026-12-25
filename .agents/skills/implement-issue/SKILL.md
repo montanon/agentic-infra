@@ -7,13 +7,14 @@ description: Implement one Linear issue end-to-end, from branch to a pull reques
 
 ## 1. Load the issue
 
-- Linear MCP `get_issue` with the id. Read the description, acceptance criteria, comments
-  (`list_comments`) and the parent project. Read the ADRs it names.
+- Get the issue by its id with the Linear MCP (`RetrieveEntities` / `get_issue`). Read the description,
+  acceptance criteria, comments (select them there / `list_comments`) and the parent project. Read the
+  ADRs it names.
 - If the acceptance criteria are unclear, ask before writing code.
 - **Check the size** (S/M/L in agent time, rule 5 of the `swarm` skill): take it from the issue,
   or estimate it if missing. L: stop here and follow the `swarm` skill instead. S or M: go on.
-- Move it to the team's in-progress state (`list_issue_statuses` for the name, then
-  `save_issue` with `state`) and assign it to the person you work for.
+- Move it to the team's in-progress state (read the team's states, `issueStates` /
+  `list_issue_statuses`, then `UpdateIssue` / `save_issue`) and assign it to the person you work for.
 
 ## 2. Branch
 
@@ -95,7 +96,8 @@ MD
 )
 ```
 
-Comment the PR link on the issue (`save_comment`) and move the issue to in-review.
+Comment on the issue (`PostComment` / `save_comment`) with the PR link, what you did and how you
+verified it, and move the issue to in-review.
 
 ## 8. Hand over
 
