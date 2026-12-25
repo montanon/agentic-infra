@@ -183,6 +183,26 @@ def test_ordinary_containers_still_run(command: str) -> None:
     assert _refusal(command) is None, command
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        f'bash .agents/scripts/pr.sh reply-resolve 5 T_1 "Fixed: {RUN} {ALL} is refused now"',
+        f"timeout 60 gh pr comment 5 --body 'the guard refuses {RUN} {ALL}'",
+        f"env GIT_EDITOR=true git commit -m 'never {RUN} {ALL}'",
+        f"timeout 30 grep -rn '{RUN} {ALL}' docs",
+        f"sh scripts/note.sh 'no docker {ALL}'",
+        f"bash -c \"grep -rn '{RUN} {ALL}' docs\"",
+    ],
+)
+def test_a_text_that_names_such_a_container_passes(command: str) -> None:
+    assert _refusal(command) is None, command
+
+
+@pytest.mark.parametrize("command", [f"sudo -u git {RUN} {ALL} img", f"timeout 9 bash -c '{RUN} {ALL} img'"])
+def test_the_name_of_a_user_is_not_a_program_that_takes_text(command: str) -> None:
+    assert _refusal(command), command
+
+
 def test_the_base_of_a_pull_request_is_read_where_the_command_runs(tmp_path: Path) -> None:
     """The hook starts in another folder, whose repository can have a pull request with the same number."""
     fake = tmp_path / "bin" / "gh"

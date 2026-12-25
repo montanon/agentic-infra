@@ -614,6 +614,9 @@ def merge_refusal(argv: list[str], command: str, pr_base: BaseFn, cwd: str | Non
 # --- containers ------------------------------------------------------------------
 
 _CONTAINER_PROGRAMS = {"docker", "podman", "nerdctl", "docker-compose", "podman-compose"}
+# Programs whose words are a text to write or look for, unless they are the name of a user (`sudo -u git`).
+_TAKES_TEXT = {"git", "gh", "grep", "egrep", "fgrep", "rg", "echo"}
+_USER_FLAGS = {"-u", "-g", "--user", "--group"}
 # `-v /dev:/dev`, also behind other short flags and with the value stuck to it: `-itv/dev:/dev`.
 _SHORT_VOLUME = re.compile(r"-[a-zA-Z]*?v(?:=?(/.*))?")
 _COMMAND_ENDS = re.compile(r"[;&|()\n]")
@@ -633,8 +636,10 @@ def _container_args(words: list[str]) -> list[str]:
         name = Path(word).name
         if name in _CONTAINER_PROGRAMS:
             return words[i + 1 :]
-        wrapped = wrapped or name in _WRAPPERS | _SHELLS
-        prefix = wrapped or word in _RESERVED or _ASSIGNMENT.match(word) or word.startswith("-")
+        if wrapped and name in _TAKES_TEXT and words[i - 1] not in _USER_FLAGS:
+            break
+        wrapped = wrapped or name in _WRAPPERS
+        prefix = wrapped or word in _RESERVED or name in _SHELLS or _ASSIGNMENT.match(word) or word.startswith("-")
         if not prefix and not word[:1].isdigit():
             break
     return []
