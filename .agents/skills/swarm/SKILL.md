@@ -109,8 +109,9 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
 
 - **Claude Code.** Put the main session on Opus (`/model opus`) and run `swarm-planner` with
   the Agent tool. Start the workers with the Agent tool, `subagent_type: swarm-worker`,
-  `isolation: "worktree"`, several in one message so they run in parallel. Subagents cannot
-  start subagents, so your session dispatches everyone. `.worktreeinclude` copies the
+  `isolation: "worktree"`, several in one message so they run in parallel. Your session
+  dispatches everyone; workers do not start subagents of their own, so one place holds the plan.
+  Worktrees start from your current branch (`worktree.baseRef`). `.worktreeinclude` copies the
   git-ignored files a worktree needs. The worktrees live in `.claude/worktrees/`
   (git-ignored); remove leftovers with `git worktree prune` after step 6.
 - **Devin CLI.** The same files are read from `.agents/agents/`. Devin subagents share your

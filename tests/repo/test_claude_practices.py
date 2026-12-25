@@ -24,6 +24,11 @@ def test_secrets_are_denied() -> None:
     assert {f"Read({name})" for name in names} <= deny
 
 
+def test_subagent_worktrees_start_from_the_current_branch() -> None:
+    """The default is the remote's default branch, without the acceptance tests that the planner just committed."""
+    assert SETTINGS["worktree"]["baseRef"] == "head"
+
+
 def test_agent_instructions_stay_short() -> None:
     """Every session loads both files; past 200 lines agents follow them less."""
     lines = [len((ROOT / f).read_text(encoding="utf-8").splitlines()) for f in ("AGENTS.md", "CLAUDE.md")]
