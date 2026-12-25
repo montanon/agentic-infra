@@ -88,4 +88,4 @@ A disagreement you cannot settle goes to the human, not round in circles.
 
 ## 8. Hand over
 
-Run `ship` to bring the PR to the ready gate. Never merge it yourself.
+Run `hand-over` to bring the PR to the ready gate. Never merge it yourself.

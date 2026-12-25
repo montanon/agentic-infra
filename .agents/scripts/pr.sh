@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PR lifecycle helper for the ship skill. Thin wrapper over `gh`; reads/writes GitHub only.
+# PR lifecycle helper for the hand-over skill. Thin wrapper over `gh`; reads/writes GitHub only.
 #
 #   pr.sh behind  [PR]                       commits the branch is behind its base (0 = current)
 #   pr.sh sync [PR...]                       merge the base into the given PRs (default: all my open PRs) that are behind

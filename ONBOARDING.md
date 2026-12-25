@@ -71,7 +71,7 @@ What each tool reads. The source is always `.agents/`:
 
 **Claude Code.** Open the repository folder, then:
 1. `/skills`: you should see `shape-epic`, `split-issues`, `implement-issue`, `red-test-fix`,
-   `review-pr`, `ship`, `adr`, `tla-spec`, `handoff`, `corpus`, `corpus-ingest`, `swarm`,
+   `review-pr`, `hand-over`, `adr`, `tla-spec`, `handoff`, `corpus`, `corpus-ingest`, `swarm`,
    `research-first`.
 2. `/mcp`: sign in to Linear (the server is declared in `.mcp.json`; your own account, no token
    in the repository).
@@ -104,8 +104,8 @@ that the ids in `scripts/sync_agents.py` exist on your plan.
 
 ```
 idea ──shape-epic──▶ Linear project ──split-issues──▶ issues
-issue ──implement-issue──▶ branch + tests + code ──ship──▶ PR READY ──▶ a human merges
-issue L ────swarm──▶ planner (Opus) + 2-3 workers (Sonnet) + review lenses ──ship──▶ stack READY (one PR per task)
+issue ──implement-issue──▶ branch + tests + code ──hand-over──▶ PR READY ──▶ a human merges
+issue L ────swarm──▶ planner (Opus) + 2-3 workers (Sonnet) + review lenses ──hand-over──▶ stack READY (one PR per task)
 bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id>-slug)
 ```
 

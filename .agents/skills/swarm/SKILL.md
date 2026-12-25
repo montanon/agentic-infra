@@ -1,6 +1,6 @@
 ---
 name: swarm
-description: Build one Linear issue with a small agent swarm, with an Opus planner that decides and writes the acceptance tests, Sonnet workers in separate worktrees, two read-only review lenses and a neutral reconciler for merge conflicts, delivered as a stack of PRs (one layer per task), then hand over with `ship`. Use for L issues, or when asked to "use the swarm", "parallelise this issue" or "run workers". S and M issues use `implement-issue` instead.
+description: Build one Linear issue with a small agent swarm, with an Opus planner that decides and writes the acceptance tests, Sonnet workers in separate worktrees, two read-only review lenses and a neutral reconciler for merge conflicts, delivered as a stack of PRs (one layer per task), then hand over with `hand-over`. Use for L issues, or when asked to "use the swarm", "parallelise this issue" or "run workers". S and M issues use `implement-issue` instead.
 ---
 
 # Build an issue with a swarm
@@ -91,7 +91,7 @@ result a stack of small PRs, one layer per task, instead of one large PR. How st
    and one `review-codebase` on the top layer, all in parallel. Keep findings with a real
    failure scenario; send each to the worker of that layer, on the layer branch; then cascade
    with `gh stack rebase --upstack` from that layer. Repeat at most twice.
-9. **Hand over** with `ship`:
+9. **Hand over** with `hand-over`:
 
    ```bash
    gh stack link --base dev --open feat/<issue>-1-<task> feat/<issue>-2-<task>   # bottom to top

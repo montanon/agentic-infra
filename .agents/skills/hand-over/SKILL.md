@@ -1,9 +1,9 @@
 ---
-name: ship
+name: hand-over
 description: Bring a pull request to the hand-over gate (current with its base, all checks green, every review thread resolved) and report READY, without merging. Use after opening a PR, when CI fails, when review comments arrive, or when asked "is it ready?".
 ---
 
-# Ship a PR to READY
+# Hand over a PR at READY
 
 A human merges. Claude's job ends at a passing gate. The hooks enforce both: merges into
 `main` are blocked (`bash_guard.py`), and a message that calls a PR "ready" without a passing

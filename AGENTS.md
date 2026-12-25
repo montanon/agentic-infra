@@ -39,7 +39,7 @@ The repository is **public under MIT**: everything you commit is published.
 | Record a decision that is expensive to reverse | `adr` | linked |
 | Model retries, duplicates or concurrency on money or state | `tla-spec` | linked |
 | Review a pull request by hand | `review-pr` | |
-| Bring a PR to the hand-over gate | `ship` | In Review |
+| Bring a PR to the hand-over gate | `hand-over` | In Review |
 | Research how others solve a task before doing it, with sources | `research-first` | brief commented |
 | Look up the event, sponsors, SEIA or stack | `corpus` | |
 | Add or correct knowledge in the corpus | `corpus-ingest` | |
