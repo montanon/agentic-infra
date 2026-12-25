@@ -92,6 +92,32 @@ def test_what_is_only_text_or_an_ordinary_push_passes(command: str) -> None:
     assert _refusal(command) is None, command
 
 
+BEHIND_A_WRAPPER = [
+    # The value of an option of the wrapper has the name of a program.
+    f"sudo -u node {PUSH} -f origin main",
+    f"sudo -u git {PUSH} -f origin main",
+    f"sudo -u node {PR_MERGE} 3 --squash",
+    f"doas -u node {PUSH} -f origin main",
+    f"flock /tmp/lock {PUSH} -f origin main",
+]
+
+
+@pytest.mark.parametrize("command", BEHIND_A_WRAPPER)
+def test_the_options_of_a_wrapper_do_not_hide_a_push_or_a_merge(command: str) -> None:
+    assert _refusal(command), command
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"sudo -u node {PUSH} origin feat/work",
+        "timeout 60 node build.js && git log",
+    ],
+)
+def test_an_ordinary_command_behind_a_wrapper_passes(command: str) -> None:
+    assert _refusal(command) is None, command
+
+
 def test_the_base_of_a_pull_request_is_read_where_the_command_runs(tmp_path: Path) -> None:
     """The hook starts in another folder, whose repository can have a pull request with the same number."""
     fake = tmp_path / "bin" / "gh"

@@ -52,7 +52,8 @@ INTEGRATION = "dev"
 
 _SEPARATORS = {";", ";;", "&", "&&", "|", "||", "|&", "(", ")", "\n"}
 _WRAPPERS = {"command", "builtin", "exec", "nohup", "time", "sudo", "env", "xargs"}
-_WRAPPERS |= {"timeout", "nice", "ionice", "stdbuf", "setsid"}
+_WRAPPERS |= {"timeout", "nice", "ionice", "stdbuf", "setsid", "taskset", "flock", "watch", "parallel"}
+_WRAPPERS |= {"doas", "runuser", "nsenter", "unshare", "systemd-run"}
 _SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
 # Shell reserved words and grouping that can precede a command: `{ git push ...; }`, `! cmd`,
 # `if ...; then cmd; fi`, `while ...; do cmd; done`.
@@ -210,14 +211,14 @@ def _expand(argv: list[str], depth: int) -> Iterator[list[str]]:
     for tok in argv:
         for m in _SUBST.finditer(tok):
             yield from simple_commands(m.group(1) or m.group(2) or "", depth + 1)
-    core = _strip_wrappers(_drop_redirections(argv))
-    script = _shell_c_script(core)
-    if script is not None:
-        yield from simple_commands(script, depth + 1)
-    elif core and core[0] == "eval":
-        yield from simple_commands(" ".join(core[1:]), depth + 1)
-    else:
-        yield core
+    for core in _cores(_drop_redirections(argv)):
+        script = _shell_c_script(core)
+        if script is not None:
+            yield from simple_commands(script, depth + 1)
+        elif core and core[0] == "eval":
+            yield from simple_commands(" ".join(core[1:]), depth + 1)
+        else:
+            yield core
 
 
 def _is_judged(word: str) -> bool:
@@ -225,7 +226,12 @@ def _is_judged(word: str) -> bool:
     return name in {"git", "gh", "gs", "eval"} | _SHELLS or bool(_INTERPRETER.match(name))
 
 
-def _strip_wrappers(argv: list[str]) -> list[str]:
+def _cores(argv: list[str]) -> list[list[str]]:
+    """What can be the command that runs, without what goes in front of it.
+
+    A wrapper can take values of its own, like the seconds of ``timeout``, and one can have the name of a program
+    (``sudo -u git``): so behind a wrapper it is the command from each word that is judged.
+    """
     i = 0
     wrapped = False
     while i < len(argv):
@@ -240,10 +246,8 @@ def _strip_wrappers(argv: list[str]) -> list[str]:
             i += 1
             continue
         break
-    if wrapped:
-        # A wrapper can take values of its own, like the seconds of `timeout`.
-        i = next((j for j in range(i, len(argv)) if _is_judged(argv[j])), i)
-    return argv[i:]
+    later = [argv[j:] for j in range(i + 1, len(argv)) if _is_judged(argv[j])] if wrapped else []
+    return [argv[i:], *later]
 
 
 def _positionals(args: list[str], with_value: set[str]) -> list[str]:
