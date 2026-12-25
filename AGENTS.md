@@ -54,7 +54,7 @@ Load a skill before doing what it covers; follow it instead of improvising.
 | `make setup` | Install Python and web dependencies, the pre-push hook and the `.claude/` links |
 | `make dev-api` / `make dev-web` | Run the API on :8000 (docs at `/docs`) and the web app on :5173 |
 | `make check-fast` | Quick loop: ruff, mypy, tests stopping at the first failure, web lint and types |
-| `make check` | Every gate CI runs: lint, types, tests, contracts |
+| `make check` | Lint, types, tests, contracts: almost all that CI runs |
 | `make fmt` | Format and auto-fix |
 | `make gen-api` | Regenerate the frontend's API types after a backend API change |
 | `make migration m="..."` | New Alembic migration after a model change; then `make check-migrations` |
@@ -84,6 +84,7 @@ Run the tests for what you changed first (`uv run pytest tests/test_items.py -q`
 | 9 | **One issue per branch and PR** (a swarm issue: one stack, one layer per task, ADR 0010). Note unrelated problems as new Linear issues | Review |
 | 10 | **Facts about the event, sponsors and the SEIA come from the corpus or a cited source**, never from memory | Review; `corpus` skill |
 | 11 | **Never take over the computer you run on.** No privileged container, none with its devices (`/dev`) or with systemd inside, no virtual machine, nothing that opens a window: in one project a container closed the person's session. Test with ordinary containers and fake commands, or in CI | `.agents/hooks/bash_guard.py` for containers in a command; Review for scripts, machines and windows |
+| 12 | **Run CI as little as possible (ADR-0015)**: it takes time here, and money in a private project. Prove it and have it reviewed here first; push once, when it is finished, and again only for what CI or a review shows. Never push to try something, to save work, or to catch up with `dev` before it is your turn to enter. Skipping a check is not a way to save | Review; `tests/repo/test_ci_workflows.py` |
 
 ## 5. Definition of done
 
@@ -101,7 +102,7 @@ A change is done when all of these hold:
 - [ ] `bash .agents/scripts/pr.sh ready N` printed `READY #N`; the Linear issue is In Review with
       the PR linked.
 
-Then stop: a human reviews and merges.
+Then stop: a person reviews and merges (rule 1). Say what you could not verify.
 
 ## 6. Stop and ask a human when
 

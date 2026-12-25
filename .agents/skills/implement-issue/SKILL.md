@@ -47,31 +47,18 @@ corpus entry here shows how to do it (a new kind of feature, a sponsor API, a SE
 ## 5. Verify
 
 ```bash
-make check    # lint, types, tests, contracts: the same gates as CI
+make check    # lint, types, tests, contracts
 ```
+
+CI also runs what `make check` leaves out. Run here what your change touches: `make red-first` on a
+fix, `make tla` for `specs/`, and `npm run build` in `web/`.
 
 Fix everything it reports. Do not weaken a rule to pass it; if a rule is wrong, say so in
 the PR and propose an ADR.
 
-## 6. Open the PR
+## 6. Review with a clean pair of eyes
 
-```bash
-git push -u origin HEAD
-gh pr create --base dev --title "TEAM-123: <what changed>" --body-file <(cat <<'MD'
-Fixes TEAM-123
-
-## What
-## Why
-## How it was verified
-- [ ] make check green
-- [ ] Red-first evidence (bugs): the failing test output before the fix
-MD
-)
-```
-
-Comment the PR link on the issue (`save_comment`) and move the issue to in-review.
-
-## 7. Review with a clean pair of eyes
+**A subagent that builds one of several issues stops here**: the main session does the rest.
 
 Every change gets an independent lens before a human sees it, whatever its size (ADR-0012):
 you wrote it, so you cannot review it. Run the `review-diff` subagent with the base, the
@@ -90,6 +77,27 @@ say so in the PR.
 For each finding: fix it (red-first if it reports a bug) or write in the PR body why not.
 A disagreement you cannot settle goes to the human, not round in circles.
 
+## 7. Open the PR
+
+Only now, with the findings fixed: each push starts CI (ADR-0015). Push once.
+
+```bash
+git push -u origin HEAD
+gh pr create --base dev --title "TEAM-123: <what changed>" --body-file <(cat <<'MD'
+Fixes TEAM-123
+
+## What
+## Why
+## How it was verified
+- [ ] make check green
+- [ ] Red-first evidence (bugs): the failing test output before the fix
+MD
+)
+```
+
+Comment the PR link on the issue (`save_comment`) and move the issue to in-review.
+
 ## 8. Hand over
 
-Run `hand-over` to bring the PR to the ready gate. Never merge it yourself.
+Run `hand-over` to bring the PR to the ready gate. A person merges it, unless rule 1 of `AGENTS.md`
+says that the option of ADR-0014 is on.

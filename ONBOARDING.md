@@ -104,12 +104,13 @@ that the ids in `scripts/sync_agents.py` exist on your plan.
 
 ```
 idea ──shape-epic──▶ Linear project ──split-issues──▶ issues
-issue ──implement-issue──▶ branch + tests + code ──hand-over──▶ PR READY ──▶ a human merges
+issue ──implement-issue──▶ branch + tests + code + review ──hand-over──▶ PR READY ──▶ a human merges
 issue L ────swarm──▶ planner (Opus) + 2-3 workers (Sonnet) + review lenses ──hand-over──▶ stack READY (one PR per task)
 bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id>-slug)
 ```
 
-- **One issue, one branch, one PR.** Branch names carry the Linear id: `feat/asi-42-short-slug`,
+- **One issue, one branch, one PR**, except what is approved at the same time, which enters in one
+  push (ADR 0015). Branch names carry the Linear id: `feat/asi-42-short-slug`,
   `fix/asi-43-short-slug`. Linear links the PR automatically. Do not use Linear's suggested
   `user/asi-42-...` name as is: the `fix/` prefix is what makes CI run the red-first check.
 - **PR body** starts with `Fixes ASI-42` and follows the template.
@@ -118,7 +119,10 @@ bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id
 - **Branches** (ADR 0011): every branch starts from `origin/dev` and its PR targets `dev`.
   `main` only changes through a `dev → main` PR that a person opens and merges when `dev` is
   green and the demo works.
-- **Merging** is done by a person, never by an agent. The author may merge their own PR once
+- **Push once**, when it is finished and reviewed: each push starts CI (ADR 0015). In this public
+  repository CI is free and it costs time; in a private project it also costs money.
+- **Merging** is done by a person. ADR 0014 offers, off by default, that agents merge their own
+  ready PRs into `dev`, and says how to turn it on and off. The author may merge their own PR once
   `pr.sh ready` prints `READY` (CI green, review lens done); ask someone for a look when the
   change touches shared files.
 - **Stacks** (L issues, ADR 0010): the swarm opens one PR per task, each based on the one
@@ -144,10 +148,11 @@ red-first check rejecting a weak test, then passing on a test that reproduces th
    git fetch origin && git switch -c feat/asi-nn-short-slug origin/dev
    # write the test, see it fail, make it pass
    make check
+   # ask your agent for the review (`review-diff`) and fix what it finds; then push once
    git push -u origin HEAD
    gh pr create --base dev --fill
    ```
-3. Run `bash .agents/scripts/pr.sh ready <PR>` until it prints `READY`, and ask for a review.
+3. Run `bash .agents/scripts/pr.sh ready <PR>` until it prints `READY`, and ask a person to merge it.
 
 ## 7. Troubleshooting
 
