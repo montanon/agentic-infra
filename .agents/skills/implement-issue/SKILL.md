@@ -76,7 +76,7 @@ rather than telling it to run `git diff`.
 
 If the change touches a screen or `DESIGN.md`, also run `review-design`. Capture each state you changed, with
 invented data, as step 7 of the skill `design` says; look at the images yourself first, then give it their
-paths. Without images it reviews from the code: say so in the PR.
+paths. If your tool cannot render, it reviews from the code, and the PR says which states nobody saw.
 
 For each finding: fix it (red-first if it reports a bug) or write in the PR body why not.
 A disagreement you cannot settle goes to the human, not round in circles.

@@ -93,7 +93,8 @@ Run the tests for what you changed first (`uv run pytest tests/test_items.py -q`
 A change is done when all of these hold:
 
 - [ ] It meets every acceptance criterion of its Linear issue, including error and empty cases.
-- [ ] A screen follows `DESIGN.md` in all its states, and you looked at each one rendered (ADR-0016).
+- [ ] A screen follows `DESIGN.md` in all its states, and you looked at each one rendered (ADR-0016). If your
+      tool cannot render, the PR says which states nobody saw.
 - [ ] Each behaviour has a test that would fail without the change (for bugs, red-first proven).
 - [ ] `make check` passes locally; the PR's CI is green.
 - [ ] API change → `make gen-api` output committed. Model change → migration committed.
@@ -101,7 +102,7 @@ A change is done when all of these hold:
 - [ ] An independent lens has read it: the `review-diff` subagent ran on the branch, whatever the
       issue's size, and its findings are fixed or answered in the PR body (ADR-0012). You wrote
       it, so you do not review it; run the lens without waiting to be asked. A change to a screen
-      or to `DESIGN.md` also gets `review-design`, with images.
+      or to `DESIGN.md` also gets `review-design`, with the images there are.
 - [ ] `bash .agents/scripts/pr.sh ready N` printed `READY #N`; the Linear issue is In Review with
       the PR linked.
 
