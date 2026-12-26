@@ -48,9 +48,14 @@ COLOUR_PROPERTY = re.compile(
     r"color|background|border|outline|shadow|fill|stroke|decoration|column-rule", re.IGNORECASE
 )
 
-COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
-LINE_COMMENT = re.compile(r"(?:^|(?<=\s))//[^\n]*", re.MULTILINE)
-QUOTED = re.compile(r"url\([^)]*\)|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", re.IGNORECASE)
+# A string is read before a comment, and the other way round, so that "image/*" does not open one. In a component, an
+# apostrophe after a letter is text ("Don't"), not the start of a string.
+QUOTED = r"(?i:url)\([^)]*\)|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'"
+CSS_COMMENT = re.compile(rf"(?P<keep>{QUOTED})|/\*.*?\*/", re.DOTALL)
+CODE_COMMENT = re.compile(
+    r"(?P<keep>\"(?:\\.|[^\"\\\n])*\"|(?<!\w)'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|/\*.*?\*/|(?<!\S)//[^\n]*",
+    re.DOTALL,
+)
 STRING = r"\"[^\"\n]*\"|'[^'\n]*'|`[^`]*`"
 SVG_TAG = re.compile(rf"<[a-z][\w-]*\s(?:=>|{STRING}|[^<>])*")
 SVG_COLOUR = re.compile(
@@ -86,9 +91,13 @@ def _blank(match: re.Match[str]) -> str:
     return re.sub(r"[^\n]", " ", match.group())
 
 
+def _uncomment(text: str, comment: re.Pattern[str]) -> str:
+    return comment.sub(lambda m: m["keep"] or _blank(m), text)
+
+
 def declarations(css: str) -> Iterator[Declaration]:
     """Every `name: value` of a stylesheet. Comments, strings and url() are blanked: they hold no colour."""
-    text = QUOTED.sub(_blank, COMMENT.sub(_blank, css))
+    text = re.sub(QUOTED, _blank, _uncomment(css, CSS_COMMENT))
     block: list[str] = []
     start = 0
     for mark in re.finditer(r"[{};]", text):
@@ -129,7 +138,7 @@ def _style_objects(code: str) -> Iterator[tuple[int, str]]:
 
 def tsx_colours(code: str) -> Iterator[tuple[int, str]]:
     """Colours in `style={{…}}`, in the attributes of an SVG element, and literals under a key named as a colour."""
-    code = LINE_COMMENT.sub(_blank, COMMENT.sub(_blank, code))
+    code = _uncomment(code, CODE_COMMENT)
     found: dict[int, str] = {}
 
     def look(at: int, name: str, value: str) -> None:
@@ -248,7 +257,7 @@ def check_uses(root: Path, tokens: list[Declaration]) -> list[str]:
     return [
         f"{path.relative_to(root).as_posix()}:{text.count(chr(10), 0, use.start()) + 1}: `{use.group(1)}` does not exist"
         for path, text in files.items()
-        for use in USED.finditer(COMMENT.sub(_blank, text))
+        for use in USED.finditer(_uncomment(text, CSS_COMMENT if path.suffix == ".css" else CODE_COMMENT))
         if use.group(2) in families and use.group(1) not in defined
     ]
 

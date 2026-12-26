@@ -88,6 +88,27 @@ def test_a_colour_in_a_component_fails(repo: Path, code: str, colour: str) -> No
     assert errors == [f"web/src/a.tsx:2: colour '{colour}' outside {design_check.TOKENS}; use a token"]
 
 
+def test_a_comment_mark_inside_a_string_hides_nothing(repo: Path) -> None:
+    code = """
+const all = "/api/*";
+const shot = <input accept="image/*" />;
+const bad = <p style={{ color: "red" }}>Don't</p>; {/* it's "tomato" */}
+const tone = "var(--color-txt)"; /* footer */
+"""
+    css = '.a::after { content: "/*"; }\n.b { color: #fff; }\n/* end */\n'
+    (repo / "web" / "src" / "a.css").write_text(css)
+    assert _with(repo, "a.tsx", code) == [
+        f"web/src/a.css:2: colour '#fff' outside {design_check.TOKENS}; use a token",
+        f"web/src/a.tsx:4: colour 'red' outside {design_check.TOKENS}; use a token",
+        "web/src/a.tsx:5: `--color-txt` does not exist",
+    ]
+
+
+def test_a_comment_after_an_apostrophe_is_still_a_comment(repo: Path) -> None:
+    code = "\nconst a = <p>Don't</p>; {/* it's style={{ color: 'red' }} */}\n// it's style={{ color: 'red' }}\n"
+    assert _with(repo, "a.tsx", code) == []
+
+
 def test_what_only_looks_like_a_colour_passes(repo: Path) -> None:
     css = """
 /* was #fff, or red */
