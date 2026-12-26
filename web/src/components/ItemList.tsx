@@ -46,7 +46,7 @@ function message(state: State) {
     case "error":
       return null;
     case "ready":
-      return state.items.length === 0 ? <p className="quiet">No items yet.</p> : null;
+      return state.items.length === 0 ? <p>No items yet.</p> : null;
   }
 }
 
