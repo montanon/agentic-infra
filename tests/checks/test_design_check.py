@@ -100,7 +100,7 @@ const tone = "var(--color-txt)"; /* footer */
     assert _with(repo, "a.tsx", code) == [
         f"web/src/a.css:2: colour '#fff' outside {design_check.TOKENS}; use a token",
         f"web/src/a.tsx:4: colour 'red' outside {design_check.TOKENS}; use a token",
-        "web/src/a.tsx:5: `--color-txt` does not exist",
+        "web/src/a.tsx:5: `--color-txt` is not defined in web/src",
     ]
 
 
@@ -149,7 +149,7 @@ def test_a_token_without_a_meaning_and_a_meaning_without_a_token_fail(repo: Path
 
 def test_a_style_that_uses_a_token_that_does_not_exist_fails(repo: Path) -> None:
     assert _with(repo, "a.css", "\n.a { color: var(--color-txt); }") == [
-        "web/src/a.css:2: `--color-txt` does not exist"
+        "web/src/a.css:2: `--color-txt` is not defined in web/src"
     ]
 
 
@@ -157,6 +157,16 @@ def test_variables_of_others_pass(repo: Path) -> None:
     css = ".a { width: var(--radix-width); color: var(--color-mine); top: var(--color-maybe, 0); }"
     (repo / "web" / "src" / "a.tsx").write_text('<p style={{ "--color-mine": tone }} />')
     assert _with(repo, "a.css", css) == []
+
+
+def test_a_name_with_a_star_is_not_a_token(repo: Path) -> None:
+    (repo / design_check.TOKENS).write_text(TOKENS.replace(":root {", ":root {\n  --color-*: initial;", 1))
+    assert design_check.check(repo) == []
+
+
+def test_a_variable_set_from_typescript_exists(repo: Path) -> None:
+    (repo / "web" / "src" / "tone.ts").write_text('root.style.setProperty("--color-mine", tone);\n')
+    assert _with(repo, "a.css", ".a { color: var(--color-mine); }") == []
 
 
 # --- contrast ----------------------------------------------------------------------------

@@ -74,6 +74,7 @@ TIME = re.compile(r"(?<![\w.-])(?:\d*\.)?\d+m?s\b|var\(\s*--(?:duration|delay)-[
 COMMA = re.compile(r",(?![^(]*\))")
 USED = re.compile(r"var\(\s*(--([a-z]+)[\w-]*)\s*\)")
 SET_IN_CODE = re.compile(r"[\"'`](--[a-z][\w-]*)[\"'`]")
+TOKEN = re.compile(r"--[\w-]+")  # not Tailwind's `--color-*: initial`, which removes a family
 TOKEN_IN_DOC = re.compile(r"`(--[a-z][\w-]*)`")
 PAIR = re.compile(r"^\|\s*`(--[\w-]+)`\s*\|\s*`(--[\w-]+)`\s*\|", re.MULTILINE)
 ALIAS = re.compile(r"var\(\s*(--[\w-]+)\s*\)")
@@ -162,15 +163,21 @@ def tsx_colours(code: str) -> Iterator[tuple[int, str]]:
         yield code.count("\n", 0, at) + 1, found[at]
 
 
+def sources(root: Path) -> dict[str, str]:
+    """The stylesheets and the code of web/src, by path. Not the tests nor what is generated."""
+    return {
+        path.relative_to(root).as_posix(): path.read_text(encoding="utf-8")
+        for path in sorted((root / SRC).rglob("*"))
+        if path.suffix in {".css", ".ts", ".tsx"} and ".test." not in path.name and ".gen." not in path.name
+    }
+
+
 def check_colours(root: Path) -> list[str]:
     errors = []
-    for path in sorted((root / SRC).rglob("*")):
-        rel = path.relative_to(root).as_posix()
-        if rel == TOKENS or path.suffix not in {".css", ".ts", ".tsx"} or ".test." in path.name or ".gen." in path.name:
-            continue
-        text = path.read_text(encoding="utf-8")
-        colours = css_colours(text) if path.suffix == ".css" else tsx_colours(text)
-        errors += [f"{rel}:{n}: colour '{c}' outside {TOKENS}; use a token" for n, c in colours]
+    for rel, text in sources(root).items():
+        if rel != TOKENS:
+            colours = css_colours(text) if rel.endswith(".css") else tsx_colours(text)
+            errors += [f"{rel}:{n}: colour '{c}' outside {TOKENS}; use a token" for n, c in colours]
     return errors
 
 
@@ -260,14 +267,15 @@ def check_motion(root: Path, tokens: list[Declaration]) -> list[str]:
 
 def check_uses(root: Path, tokens: list[Declaration]) -> list[str]:
     """`var(--color-primry)` paints nothing and fails nowhere else. Only the families of the tokens file are ours."""
-    files = {p: p.read_text(encoding="utf-8") for p in sorted((root / SRC).rglob("*")) if p.suffix in {".css", ".tsx"}}
     families = {d.name[2:].partition("-")[0] for d in tokens}
-    defined = {d.name for p, text in files.items() if p.suffix == ".css" for d in declarations(text)}
-    defined |= {name for p, text in files.items() if p.suffix == ".tsx" for name in SET_IN_CODE.findall(text)}
+    files = sources(root)
+    defined: set[str] = set()
+    for rel, text in files.items():
+        defined |= {d.name for d in declarations(text)} if rel.endswith(".css") else set(SET_IN_CODE.findall(text))
     return [
-        f"{path.relative_to(root).as_posix()}:{text.count(chr(10), 0, use.start()) + 1}: `{use.group(1)}` does not exist"
-        for path, text in files.items()
-        for use in USED.finditer(_uncomment(text, CSS_COMMENT if path.suffix == ".css" else CODE_COMMENT))
+        f"{rel}:{text.count(chr(10), 0, use.start()) + 1}: `{use.group(1)}` is not defined in {SRC}"
+        for rel, text in files.items()
+        for use in USED.finditer(_uncomment(text, CSS_COMMENT if rel.endswith(".css") else CODE_COMMENT))
         if use.group(2) in families and use.group(1) not in defined
     ]
 
@@ -277,7 +285,7 @@ def check(root: Path = ROOT) -> list[str]:
     if missing:
         return missing
     design = (root / DESIGN).read_text(encoding="utf-8")
-    tokens = [d for d in declarations((root / TOKENS).read_text(encoding="utf-8")) if d.name.startswith("--")]
+    tokens = [d for d in declarations((root / TOKENS).read_text(encoding="utf-8")) if TOKEN.fullmatch(d.name)]
     lines = len(design.splitlines())
     errors = [f"{DESIGN}: {lines} lines (max {MAX_LINES}); keep what decides, not what the code says"]
     return (
