@@ -105,7 +105,8 @@ that the ids in `scripts/sync_agents.py` exist on your plan.
 
 ```
 idea ──shape-epic──▶ Linear project ──split-issues──▶ issues
-new look, screen or flow ──design──▶ a person chooses on a render ──▶ DESIGN.md, before the code
+new screen or flow ──design──▶ every state, and DESIGN.md if it changes, before the code
+new look ──design──▶ a person chooses on a render ──▶ DESIGN.md + ADR
 issue ──implement-issue──▶ branch + tests + code + review ──hand-over──▶ PR READY ──▶ a human merges
 issue L ────swarm──▶ planner (Opus) + 2-3 workers (Sonnet) + review lenses ──hand-over──▶ stack READY (one PR per task)
 bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id>-slug)

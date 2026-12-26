@@ -14,7 +14,7 @@ Design is decided like architecture: options, one choice by a person, a record, 
 |---|---|
 | A fix, a text, a field in a screen that exists | Skip this skill: read `DESIGN.md`, follow `.agents/rules/design.md` |
 | A new screen, flow or kind of component, same identity | Steps 1, 2, and 5 to 8 |
-| The first identity (`DESIGN.md` still says that it is an example), or a new one | All |
+| The first screen of a product (`DESIGN.md` still says that it is an example), or a new identity | All |
 
 ## Steps
 
