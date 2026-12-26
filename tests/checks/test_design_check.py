@@ -104,6 +104,13 @@ const tone = "var(--color-txt)"; /* footer */
     ]
 
 
+def test_a_comment_mark_inside_a_regular_expression_hides_nothing(repo: Path) -> None:
+    code = r"""const path = base.replace(/\/*$/, "");
+const bad = <p style={{ color: "red" }} />; /* end */
+"""
+    assert _with(repo, "a.tsx", code) == [f"web/src/a.tsx:2: colour 'red' outside {design_check.TOKENS}; use a token"]
+
+
 def test_a_comment_after_an_apostrophe_is_still_a_comment(repo: Path) -> None:
     code = "\nconst a = <p>Don't</p>; {/* it's style={{ color: 'red' }} */}\n// it's style={{ color: 'red' }}\n"
     assert _with(repo, "a.tsx", code) == []

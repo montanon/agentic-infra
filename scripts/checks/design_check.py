@@ -49,11 +49,11 @@ COLOUR_PROPERTY = re.compile(
 )
 
 # A string is read before a comment, and the other way round, so that "image/*" does not open one. In a component, an
-# apostrophe after a letter is text ("Don't"), not the start of a string.
+# apostrophe after a letter is text ("Don't"), not the start of a string, and what follows a backslash opens nothing.
 QUOTED = r"(?i:url)\([^)]*\)|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'"
 CSS_COMMENT = re.compile(rf"(?P<keep>{QUOTED})|/\*.*?\*/", re.DOTALL)
 CODE_COMMENT = re.compile(
-    r"(?P<keep>\"(?:\\.|[^\"\\\n])*\"|(?<!\w)'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|/\*.*?\*/|(?<!\S)//[^\n]*",
+    r"(?P<keep>\\.|\"(?:\\.|[^\"\\\n])*\"|(?<!\w)'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|/\*.*?\*/|(?<!\S)//[^\n]*",
     re.DOTALL,
 )
 STRING = r"\"[^\"\n]*\"|'[^'\n]*'|`[^`]*`"
