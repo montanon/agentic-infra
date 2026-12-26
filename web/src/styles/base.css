@@ -38,7 +38,7 @@ li {
   color: var(--color-danger);
 }
 
-/* A wait shorter than the delay shows nothing: a sign that flashes says less than none. */
+/* A wait shorter than the delay shows and announces nothing: a sign that flashes says less than none. */
 .wait {
   animation: appear var(--duration-enter) var(--ease-enter) var(--delay-wait) both;
 }
@@ -46,5 +46,6 @@ li {
 @keyframes appear {
   from {
     opacity: 0;
+    visibility: hidden;
   }
 }

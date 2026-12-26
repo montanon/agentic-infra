@@ -30,15 +30,34 @@ export function ItemList({ load }: Props) {
     };
   }, [load]);
 
+  // The region is there in every state: a screen reader announces what changes inside it.
+  return (
+    <>
+      <div role="status">{message(state)}</div>
+      {result(state)}
+    </>
+  );
+}
+
+function message(state: State) {
   switch (state.kind) {
     case "loading":
       return <p className="quiet wait">Loading…</p>;
     case "error":
+      return null;
+    case "ready":
+      return state.items.length === 0 ? <p className="quiet">No items yet.</p> : null;
+  }
+}
+
+function result(state: State) {
+  switch (state.kind) {
+    case "loading":
+      return null;
+    case "error":
       return <p role="alert">{state.message}</p>;
     case "ready":
-      return state.items.length === 0 ? (
-        <p className="quiet">No items yet.</p>
-      ) : (
+      return state.items.length === 0 ? null : (
         <ul>
           {state.items.map((item) => (
             <li key={item.id}>{item.name}</li>
