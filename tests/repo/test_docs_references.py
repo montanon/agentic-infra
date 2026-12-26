@@ -1,6 +1,6 @@
 """The human and agent docs only reference make targets, skills and paths that exist.
 
-README.md, ONBOARDING.md and AGENTS.md are the first things people and agents read; a command
+README.md, ONBOARDING.md, AGENTS.md and DESIGN.md are the first things people and agents read; a command
 or path that no longer exists there costs more than anywhere else.
 """
 
@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-DOCS = ["README.md", "ONBOARDING.md", "AGENTS.md"]
+DOCS = ["README.md", "ONBOARDING.md", "AGENTS.md", "DESIGN.md"]
 MAKE_TARGET = re.compile(r"`make ([a-z][a-z-]*)")
 PATH = re.compile(r"`((?:\.agents|\.claude|\.codex|app|web|tests|scripts|specs|docs|alembic)/[^`\s*<>]*)`")
 TABLE_SKILL = re.compile(r"^\|[^|\n]*\| `([a-z][a-z-]*)` \|", re.MULTILINE)
