@@ -97,15 +97,17 @@ def _uncomment(text: str, comment: re.Pattern[str]) -> str:
 
 def declarations(css: str) -> Iterator[Declaration]:
     """Every `name: value` of a stylesheet. Comments, strings and url() are blanked: they hold no colour."""
-    text = re.sub(QUOTED, _blank, _uncomment(css, CSS_COMMENT))
+    source = _uncomment(css, CSS_COMMENT)
+    text = re.sub(QUOTED, _blank, source)
     block: list[str] = []
     start = 0
     for mark in re.finditer(r"[{};]", text):
         piece = text[start : mark.start()]
         line = text.count("\n", 0, start + len(piece) - len(piece.lstrip())) + 1
+        around = source[start : mark.start()]  # with its strings: [data-theme="dark"] is not [data-theme="light"]
         start = mark.end()
         if mark.group() == "{":
-            block.append(" ".join(piece.split()))
+            block.append(" ".join(around.split()))
             continue
         name, colon, value = piece.partition(":")
         if colon and not name.strip().startswith("@"):

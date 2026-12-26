@@ -183,6 +183,15 @@ def test_each_theme_is_measured_and_aliases_are_followed(repo: Path) -> None:
     ]
 
 
+def test_themes_that_differ_only_in_a_quoted_name_are_measured_apart(repo: Path) -> None:
+    dark = '[data-theme="dark"] { --color-page: #333; }\n'
+    light = '[data-theme="light"] { --color-page: #eee; }\n'
+    (repo / design_check.TOKENS).write_text(TOKENS + dark + light)
+    assert design_check.check(repo) == [
+        f'{design_check.TOKENS}: `--color-text` on `--color-page` in `[data-theme="dark"]`: contrast 1.25, needs 4.5'
+    ]
+
+
 def test_a_pair_that_cannot_be_measured_fails(repo: Path) -> None:
     (repo / design_check.TOKENS).write_text(TOKENS.replace("#222", "#22222280"))
     (error,) = design_check.check(repo)
