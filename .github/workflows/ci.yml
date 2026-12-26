@@ -46,7 +46,7 @@ jobs:
       - run: npm run build
 
   contracts:
-    # ADR index, skill files, one migration head + round-trip, frontend types match the backend.
+    # ADR index, design tokens, skill files, one migration head + round-trip, frontend types match the backend.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
