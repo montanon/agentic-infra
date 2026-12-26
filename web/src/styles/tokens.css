@@ -1,0 +1,32 @@
+/* Example values, to replace with those of the product. */
+/* The values of the design: the only file with colours. DESIGN.md says what each token means and
+   where it goes; scripts/checks/design_check.py keeps the two in step. */
+:root {
+  color-scheme: light;
+
+  --color-surface: #ffffff;
+  --color-text: #1f2328;
+  --color-text-muted: #59636e;
+  --color-danger: #b3261e;
+
+  --font-body: system-ui, sans-serif;
+  --text-body: 1rem;
+  --text-title: 1.5rem;
+  --leading-body: 1.5;
+  --leading-title: 1.2;
+  --measure: 40rem;
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 2rem;
+
+  --duration-enter: 200ms;
+  --ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --delay-wait: 1s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-enter: 0ms;
+  }
+}

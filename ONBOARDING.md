@@ -72,7 +72,7 @@ What each tool reads. The source is always `.agents/`:
 
 **Claude Code.** Open the repository folder, then:
 1. `/skills`: you should see `shape-epic`, `split-issues`, `implement-issue`, `red-test-fix`,
-   `review-pr`, `hand-over`, `adr`, `tla-spec`, `handoff`, `corpus`, `corpus-ingest`, `swarm`,
+   `review-pr`, `hand-over`, `adr`, `design`, `tla-spec`, `handoff`, `corpus`, `corpus-ingest`, `swarm`,
    `research-first`.
 2. `/mcp`: sign in to Linear (the server is declared in `.mcp.json`; your own account, no token
    in the repository).
@@ -105,6 +105,8 @@ that the ids in `scripts/sync_agents.py` exist on your plan.
 
 ```
 idea ──shape-epic──▶ Linear project ──split-issues──▶ issues
+new screen or flow ──design──▶ every state, and DESIGN.md if it changes, before the code
+new look ──design──▶ a person chooses on a render ──▶ DESIGN.md + ADR
 issue ──implement-issue──▶ branch + tests + code + review ──hand-over──▶ PR READY ──▶ a human merges
 issue L ────swarm──▶ planner (Opus) + 2-3 workers (Sonnet) + review lenses ──hand-over──▶ stack READY (one PR per task)
 bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id>-slug)
@@ -134,6 +136,9 @@ bug  ──red-test-fix──▶ failing test first, then the fix (fix/<issue-id
   retargeted. Only people merge stacks; the hooks block agents from it.
 - **Size decides the tool**: S and M issues with one agent (`implement-issue`), L with `swarm`.
 - **Decisions** that are expensive to reverse get an ADR (`docs/adr/`, skill `adr`).
+- **Design** is decided the same way (ADR 0016): `DESIGN.md` says what the product looks like and why, and
+  `web/src/styles/tokens.css` has the values. Yours starts as an example: replace it with the skill `design`
+  before the first real screen.
 - **Facts** about the event, sponsors or the SEIA come from the `corpus` skill; add new ones with
   `corpus-ingest`.
 
@@ -164,6 +169,7 @@ red-first check rejecting a weak test, then passing on a test that reproduces th
 | The `red-first` job did not run on a bug fix | The branch must start with `fix/`, or label the PR `bug` |
 | `red-first` says the tests pass on the base | Your test does not reproduce the bug; change the test, not the code (skill `red-test-fix`) |
 | `contracts` fails on API drift | `make gen-api` and commit both generated files |
+| `design: … use a token` or `is not explained` | Put the colour in `web/src/styles/tokens.css` and its meaning in `DESIGN.md` |
 | `alembic: expected 1 head` | `uv run alembic merge heads -m "merge heads"` |
 | `ModuleNotFoundError: No module named 'app'` running a script | Run it as a module: `uv run python -m scripts.<name>` |
 | npm `ERESOLVE` on install | Do not force it; see `.agents/skills/corpus/stack/versions.md` (TypeScript is pinned for a reason) |

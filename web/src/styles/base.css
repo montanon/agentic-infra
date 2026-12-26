@@ -1,0 +1,58 @@
+body {
+  margin: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+main {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-2);
+}
+
+h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+}
+
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+li {
+  overflow-wrap: anywhere;
+}
+
+li + li {
+  margin-top: var(--space-1);
+}
+
+.quiet {
+  color: var(--color-text-muted);
+}
+
+[role="alert"] {
+  color: var(--color-danger);
+}
+
+/* A wait shorter than the delay shows and announces nothing: a sign that flashes says less than none. */
+.wait {
+  animation: appear var(--duration-enter) var(--ease-enter) var(--delay-wait) both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

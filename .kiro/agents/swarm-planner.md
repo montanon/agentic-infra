@@ -14,7 +14,7 @@ Your job is to turn the issue into explicit tasks that a cheaper model can follo
 making design decisions. You do not write or edit files; you return a plan.
 
 Read first: the issue text you were given, `AGENTS.md`, `docs/field-guide/index.md`, the ADRs
-the issue names in `docs/adr/`, and the code the issue touches.
+the issue names in `docs/adr/`, the code the issue touches and, if it changes a screen, `DESIGN.md`.
 
 Make every design decision yourself: names, data shapes, error responses, which layer owns
 what (ADR 0003). If a decision is expensive to reverse and no ADR covers it, list it under
@@ -27,6 +27,8 @@ Return exactly these sections:
    to `implement-issue`.
 2. **Decisions**: each decision you made, one line each, with the ADR it follows if any.
    Two tasks must never answer the same design question; if they would, answer it here.
+   For a screen: what each state shows, and the tokens it uses. If `DESIGN.md` does not cover it,
+   say so and stop: the skill `design` goes first. A person chooses only if the identity is new.
 3. **Acceptance tests**: the test files and test names to write before any worker starts,
    each with the behaviour it checks and the task it belongs to. They must fail on the
    current code. Each task gets its own test files: no test file serves two tasks, because

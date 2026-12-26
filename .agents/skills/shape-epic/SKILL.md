@@ -35,7 +35,8 @@ any code. The output is a project a teammate can read in two minutes and agree o
 4. **Show the draft** and get a yes before writing to Linear.
 5. **Create or update** the project (`CreateProject` or `UpdateProject` / `save_project`: name, team, description). Add the link to the
    project in your reply.
-6. Offer the next step: `split-issues`.
+6. Offer the next step: `split-issues`. If people will see something that `DESIGN.md` does not cover (a first
+   identity, a new flow), `design` goes before: issues split without it answer the same question twice.
 
 ## Rules
 

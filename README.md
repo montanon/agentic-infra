@@ -56,6 +56,7 @@ Node 22 (also in non-interactive shells, which agents use), and Linear signed in
 | Red-first | On `fix/*` branches, CI runs the new tests on the old code: they must fail there |
 | API drift | CI regenerates the frontend's API types and fails on any difference |
 | Migrations | One Alembic head; upgrade, downgrade, upgrade; models match migrations |
+| Design | No colour written in a style or a component outside the tokens file; every token explained in `DESIGN.md`; contrast of 4.5:1; reduced motion ([ADR 0016](docs/adr/0016-design-is-decided-like-architecture.md)) |
 | TLA+ | Each spec passes, and a planted-bug variant must fail (`specs/`) |
 | Hooks | Block rewrites of `main`, merges into it, `gh stack merge`, and containers that can take over the computer; format Python; send back unproven "ready" claims |
 
@@ -66,6 +67,7 @@ app/          api → services → db          web/       React + Vite; src/api/
 alembic/      migrations                   tests/     backend and tooling tests
 scripts/      checks and generators        specs/     TLA+ models
 docs/adr/     decisions                    .agents/   skills, rules, hooks, corpus (every agent)
+DESIGN.md     how it looks, and why (an example: replace it with the skill `design`)
 ```
 
 The `corpus` skill (`.agents/skills/corpus/`) holds the sourced facts about this stack
