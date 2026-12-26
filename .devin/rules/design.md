@@ -23,8 +23,8 @@ product while it is still the example, goes through the skill `design`. A fix or
 3. **Reduced motion**: with `prefers-reduced-motion` nothing travels or grows **[check: each stylesheet answers, not each movement]**. A change
    of opacity or colour may stay.
 4. **A wait, by its length.** Under 1 s, nothing: a sign that flashes disturbs. Up to 10 s, a skeleton of what
-   comes, or a spinner with words. Longer, the real steps ("3 of 50"), and the person can leave. Never a percentage
-   that nobody measured.
+   comes, or words that say what is awaited, with a spinner if it helps. Longer, the real steps ("3 of 50"), and the
+   person can leave. Never a percentage that nobody measured.
 5. **Each touch answers at once** (`:active`), even if the result takes time. Nothing depends on `:hover`. Targets of
    44 px; never under 24 px, the minimum of WCAG. The focus is always seen.
 6. **Success only when the server confirmed it.** Until then it is pending, and looks it. An error says what
