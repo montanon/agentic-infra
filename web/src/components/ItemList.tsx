@@ -32,12 +32,12 @@ export function ItemList({ load }: Props) {
 
   switch (state.kind) {
     case "loading":
-      return <p>Loading…</p>;
+      return <p className="quiet wait">Loading…</p>;
     case "error":
       return <p role="alert">{state.message}</p>;
     case "ready":
       return state.items.length === 0 ? (
-        <p>No items yet.</p>
+        <p className="quiet">No items yet.</p>
       ) : (
         <ul>
           {state.items.map((item) => (
