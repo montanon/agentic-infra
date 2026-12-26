@@ -13,16 +13,16 @@ of a screen.
 - **Who and when**: a developer who has just cloned the base and wants to see that it runs.
 - **The one task**: see the list of items, and tell at once if it is empty or broken.
 - **Character**: quiet and plain. It must not look like a brand, so that nobody keeps it by accident.
-- **Direction chosen**: the fonts of the system on white. A product writes here its direction and the ADR
-  that has the ones it refused.
+- **Direction chosen**: none. Nobody chose this; it is a placeholder, the font of the system on white. A product
+  writes here its direction and the ADR that has the ones it refused.
 
 ## Colors
 
 | Token | Means | Never for |
 |---|---|---|
-| `--color-surface` | The page | |
-| `--color-text` | What the person came to read | |
-| `--color-text-muted` | What helps but can be skipped: a wait, an empty list | Anything needed to decide |
+| `--color-surface` | The page | Text |
+| `--color-text` | What the person came to read, also that there is nothing: "No items yet." | A background |
+| `--color-text-muted` | A wait, and help that is extra | An answer, or anything needed to decide |
 | `--color-danger` | Something failed, or will be lost | Brand, decoration, an amount below zero |
 
 One colour, one meaning. The page has no colour for actions, for success or for a dark theme yet: add each
@@ -47,7 +47,7 @@ and `--text-body` with `--leading-body` for the rest.
 ## Layout
 
 One column, never wider than `--measure`, on small and large screens. Three spaces: `--space-1` inside a
-group, `--space-2` between groups and at the edge, `--space-3` around the page.
+group, `--space-2` between groups and at the sides of the page, `--space-3` above and below it.
 
 ## Shapes
 
@@ -55,20 +55,25 @@ No boxes yet, so no radius and no shadow. The first one adds one radius for all.
 
 ## Motion
 
-Motion answers or explains; it never decorates. What appears takes `--duration-enter` with `--ease-enter`.
-A wait stays silent for `--delay-wait`. With reduced motion the duration is zero, in the tokens file.
+Motion answers or explains; it never decorates. The only movement is the fade of the wait: it takes
+`--duration-enter` with `--ease-enter`, after a silence of `--delay-wait`. With reduced motion the duration is zero, in the tokens file.
 
 ## States
 
 | State | What the person sees |
 |---|---|
-| Loading | Nothing for one second, then "Loading…" in the muted colour |
-| Empty | What is missing, in the muted colour: "No items yet." |
-| Error | What failed, in the danger colour and announced (`role="alert"`). Never an empty list |
+| Loading | Nothing for one second, then "Loading…" in the muted colour, announced (`role="status"`) |
+| Empty | What is missing, in the normal text colour and announced: "No items yet." |
+| Error | What failed, in the danger colour and announced (`role="alert"`). Never an empty list. It does not say yet what to do, nor offer to try again |
 | Success | The result itself, only after the server confirmed it |
+| Longest text | It wraps, and is never cut |
+| Many items | The first 20. The page does not say that there are more |
+| No connection | The same as an error, with the words of the browser |
+| No permission | None here: there is no sign-in |
 | Money or destructive action | None here. A product says how each looks, what it confirms and how to undo it |
 
-The example does not offer to try again after an error. A product should.
+A product says after an error what to do and offers to try again, puts its own words to a lost connection, and
+says when there are more items.
 
 ## Words
 
