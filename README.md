@@ -56,7 +56,7 @@ Node 22 (also in non-interactive shells, which agents use), and Linear signed in
 | Red-first | On `fix/*` branches, CI runs the new tests on the old code: they must fail there |
 | API drift | CI regenerates the frontend's API types and fails on any difference |
 | Migrations | One Alembic head; upgrade, downgrade, upgrade; models match migrations |
-| Design | Colours only in the tokens file; every token explained in `DESIGN.md`; contrast of 4.5:1; reduced motion ([ADR 0016](docs/adr/0016-design-is-decided-like-architecture.md)) |
+| Design | No colour written in a style or a component outside the tokens file; every token explained in `DESIGN.md`; contrast of 4.5:1; reduced motion ([ADR 0016](docs/adr/0016-design-is-decided-like-architecture.md)) |
 | TLA+ | Each spec passes, and a planted-bug variant must fail (`specs/`) |
 | Hooks | Block rewrites of `main`, merges into it, `gh stack merge`, and containers that can take over the computer; format Python; send back unproven "ready" claims |
 
