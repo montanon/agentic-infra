@@ -24,15 +24,16 @@ What others do, read on 2026-12-26:
 - Three skills that people install:
   [Emil Kowalski's](https://github.com/emilkowalski/skills) (MIT),
   [Impeccable](https://github.com/pbakaus/impeccable) (Apache-2.0) and
-  [Taste](https://github.com/Leonxlnx/taste-skill) (MIT). The last two work with scripts of their own, and Taste adds a hook
-  that runs code each time the agent stops.
+  [Taste](https://github.com/Leonxlnx/taste-skill) (MIT). The last two work with scripts of their own. The `SKILL.md` in
+  Taste's repository also declares a hook that runs when the agent stops, and checks only what its full kit builds; the
+  compact package leaves it out.
 
 ## Decision
 **Design has the four parts that architecture has.**
 
 | Part | Architecture | Design |
 |---|---|---|
-| How it is decided | skill `adr` | skill `design`: references, two or three directions, and a person chooses on a render |
+| How it is decided | skill `adr` | skill `design`: references, and every state before the code. For a new identity, two or three directions, and a person chooses on a render |
 | Where it is written | `docs/adr/` | `DESIGN.md`; a new identity also has an ADR, with the directions that were refused |
 | What to follow while building | `.agents/rules/` | `.agents/rules/design.md`, loaded only with the files of a screen |
 | Who checks | `lint-imports`, `review-diff` | `scripts/checks/design_check.py` in `make contracts`; `review-design` with images |
@@ -41,9 +42,10 @@ What others do, read on 2026-12-26:
 order and the names of the headings of Google's format, without its YAML and its linter. It has at most 150 lines and is
 not loaded in each session.
 
-**The check decides only what a machine can be sure of**: no colour outside the tokens file; each token explained, and
-none used or named that does not exist; 4.5:1 for each pair of text and background, in each theme; an answer to reduced
-motion. It has no list of exceptions. The rest is for the lens and a person.
+**The check decides only what a machine can be sure of**: no colour written outside the tokens file in a
+stylesheet, a `style={{…}}`, an attribute of an SVG or a key named as a colour; each token explained, and none used or
+named that does not exist; 4.5:1 for each pair that `DESIGN.md` declares, in each theme; an answer to reduced motion in
+each stylesheet that moves something. It has no list of exceptions. The rest is for the lens and a person.
 
 The rules are ours, in our words. What they draw on:
 
@@ -69,13 +71,20 @@ The rules are ours, in our words. What they draw on:
 
 ## Consequences
 Easier: a new session knows what the product looks like and why. The lens reviews against a decision, not against its
-taste. A colour that nobody decided does not enter.
+taste. A colour written by habit is stopped before the review.
 
 Harder: a new screen has a step before the code, and a first identity waits for a person. Two files change for each new
 token. The colours of a pair are written as `#rrggbb`, so that the check can measure them without a library.
 
-What the check does not see: a colour inside an image or a library, the classes of a CSS framework, a text on a
-background that nobody declared, a movement made from TypeScript. A product that adds such a library extends the check.
+What the check does not see:
+- a colour held in a variable, an array or a call to a canvas, inside an image or a library, or in `web/index.html`;
+- the classes of a CSS framework. If a style uses a variable of the framework from one of our families
+  (`--color-red-500`), it fails as not defined: its palette is not in `DESIGN.md`. With a fallback, `var(--x, …)`, it passes;
+- a text on a background that nobody declared;
+- a movement made from TypeScript, or one left out of an answer: one `prefers-reduced-motion` block excuses all the
+  movement of its file. A global reset in one file does not excuse the others: they need their own, or the tokens.
+
+These are for the lens. A product that adds such a library extends the check.
 
 `web/` had no styles: it now has the tokens and one small stylesheet, neutral on purpose, as the example to replace.
 
