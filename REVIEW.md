@@ -15,9 +15,11 @@ In order:
    that is expensive to reverse has an ADR.
 5. **Layers** (ADR 0003): `app/api` → `app/services` → `app/db`; frontend HTTP only in
    `web/src/api/`.
-6. **Parallel work**: the same concept implemented twice in different ways, or calls to
+6. **Design** (ADR 0016): a screen follows `DESIGN.md` in every state, not only the happy one; a new
+   token has its meaning there; `review-design` saw images.
+7. **Parallel work**: the same concept implemented twice in different ways, or calls to
    functions and endpoints that do not exist yet (agents in parallel assume APIs).
-7. **Security**: no secrets, tokens, internal URLs or personal data; the repository is public.
+8. **Security**: no secrets, tokens, internal URLs or personal data; the repository is public.
 
 Each finding: what is wrong, a concrete failure scenario, a suggested fix. Skip style and
 formatting; ruff, ESLint and Prettier enforce them. A finding without a failure scenario is

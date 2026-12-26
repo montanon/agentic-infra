@@ -20,7 +20,8 @@ Read the diff as the person who will be paged when it breaks.
    `fix/*` branch, is there red-first evidence?
 4. **Contracts**: API changes regenerated the frontend types; ADR written for a hard-to-
    reverse decision; no secrets, tokens or internal URLs in the diff.
-5. **Rules** in `.agents/rules/` for the touched paths.
+5. **Rules** in `.agents/rules/` for the touched paths. A screen: does it follow `DESIGN.md`, in every state,
+   and did `review-design` see images?
 6. Leave findings as review comments on the lines (`gh pr review N --comment -b ...` or
    line comments via `gh api`). Each finding: what is wrong, a concrete failure scenario,
    a suggested fix. Mark nits as nits.

@@ -20,9 +20,11 @@ description: Split a shaped Linear project (epic) into small, independently ship
    One line linking to the project goal.
    ## Acceptance
    - [ ] Checkable statements. For a bug: the reproduction steps and the expected result.
+   - [ ] For a screen: what the person sees in each state (loading, empty, error, success), and before and
+         after anything that moves money or cannot be undone.
    ## Decisions
-   ADRs this issue follows (`ADR-0003`), and design questions it answers. Two issues never
-   answer the same question: settle it here, in one issue, or in an ADR first.
+   ADRs this issue follows (`ADR-0003`), the part of `DESIGN.md`, and design questions it
+   answers. Two issues never answer the same question: settle it here, in one issue, or in an ADR first.
    ## Shared files
    Files other issues also touch (router registration, models, generated API types,
    migrations). Empty for a pure vertical slice.
@@ -33,7 +35,7 @@ description: Split a shaped Linear project (epic) into small, independently ship
    Size decides how the issue is built: S and M with `implement-issue`, L with `swarm`.
 
 5. Split by vertical feature, one person per feature, so files stay disjoint. Shared
-   contracts (API schema, data models, the walking skeleton's registration points) go in
+   contracts (API schema, data models, design tokens, the walking skeleton's registration points) go in
    one early issue with a single owner; feature issues are `blocked by` it.
 6. Mark order with `blocks`/`blocked by` relations and dependencies in the description
    only when there is a real one. Parallel work is the point when several agents build at once.

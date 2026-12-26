@@ -38,6 +38,9 @@ concurrency on money or state, consider a TLA+ model (skill `tla-spec`). If no c
 corpus entry here shows how to do it (a new kind of feature, a sponsor API, a SEIA rule), run
 `research-first` before writing code and put its brief on the Linear issue.
 
+If it changes a screen, read `DESIGN.md`. A new screen, flow or kind of component goes through the skill
+`design` before the code, and so does the first screen of a product, while `DESIGN.md` is still the example.
+
 ## 4. Build test-first
 
 - For each acceptance criterion: write the test, see it fail, make it pass.
@@ -71,9 +74,9 @@ Devin CLI it also has **no shell** (only read and search, whatever the agent fil
 line says, verified 2026-12-04), so **paste the diff and the changed paths into the prompt**
 rather than telling it to run `git diff`.
 
-If the change touches a screen or a design document, also run `review-design`. Take screenshots of the
-running app with invented data and give it their paths. Without screenshots it reviews from the code:
-say so in the PR.
+If the change touches a screen or `DESIGN.md`, also run `review-design`. Capture each state you changed, with
+invented data, as step 7 of the skill `design` says; look at the images yourself first, then give it their
+paths. Without images it reviews from the code: say so in the PR.
 
 For each finding: fix it (red-first if it reports a bug) or write in the PR body why not.
 A disagreement you cannot settle goes to the human, not round in circles.
