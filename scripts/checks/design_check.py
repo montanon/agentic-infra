@@ -77,6 +77,8 @@ SET_IN_CODE = re.compile(r"[\"'`](--[a-z][\w-]*)[\"'`]")
 TOKEN_IN_DOC = re.compile(r"`(--[a-z][\w-]*)`")
 PAIR = re.compile(r"^\|\s*`(--[\w-]+)`\s*\|\s*`(--[\w-]+)`\s*\|", re.MULTILINE)
 ALIAS = re.compile(r"var\(\s*(--[\w-]+)\s*\)")
+DEFAULT = re.compile(r"(?:^|,\s*):root(?=\s*(?:,|$))|^@theme\b")
+CONDITION = re.compile(r"@(?:media|supports|container)\b")
 OPAQUE = re.compile(r"#(?:[0-9a-f]{6}|[0-9a-f]{3})", re.IGNORECASE)
 
 
@@ -173,19 +175,25 @@ def check_colours(root: Path) -> list[str]:
 
 
 def check_names(design: str, tokens: list[Declaration]) -> list[str]:
-    defined = {d.name for d in tokens if d.name.startswith("--")}
+    defined = {d.name for d in tokens}
     named = set(TOKEN_IN_DOC.findall(design))
     errors = [f"{TOKENS}: `{t}` is not explained in {DESIGN}" for t in sorted(defined - named)]
     return errors + [f"{DESIGN}: `{t}` does not exist in {TOKENS}" for t in sorted(named - defined)]
 
 
 def themes(tokens: list[Declaration]) -> dict[str, dict[str, str]]:
-    """The tokens of each theme. The first block has the default ones; each other block changes some of them."""
+    """The tokens of each theme: the default one, and then each block that changes some of them.
+
+    The default one is `:root`, with Tailwind's `@theme`, outside any @media. Without them, the first block.
+    """
     blocks: dict[tuple[str, ...], dict[str, str]] = {}
     for d in tokens:
         blocks.setdefault(d.block, {})[d.name] = d.value
-    base = next(iter(blocks.values()), {})
-    return {" ".join(block): {**base, **changed} for block, changed in blocks.items()}
+    always = [b for b in blocks if b and DEFAULT.search(b[-1]) and not any(CONDITION.match(part) for part in b)]
+    base: dict[str, str] = {}
+    for block in always or list(blocks)[:1]:
+        base |= blocks.pop(block)
+    return {":root" if always else "the first block": base} | {" ".join(b): {**base, **v} for b, v in blocks.items()}
 
 
 def _resolve(name: str, theme: dict[str, str]) -> str:
@@ -253,7 +261,7 @@ def check_motion(root: Path, tokens: list[Declaration]) -> list[str]:
 def check_uses(root: Path, tokens: list[Declaration]) -> list[str]:
     """`var(--color-primry)` paints nothing and fails nowhere else. Only the families of the tokens file are ours."""
     files = {p: p.read_text(encoding="utf-8") for p in sorted((root / SRC).rglob("*")) if p.suffix in {".css", ".tsx"}}
-    families = {d.name[2:].partition("-")[0] for d in tokens if d.name.startswith("--")}
+    families = {d.name[2:].partition("-")[0] for d in tokens}
     defined = {d.name for p, text in files.items() if p.suffix == ".css" for d in declarations(text)}
     defined |= {name for p, text in files.items() if p.suffix == ".tsx" for name in SET_IN_CODE.findall(text)}
     return [
@@ -269,7 +277,7 @@ def check(root: Path = ROOT) -> list[str]:
     if missing:
         return missing
     design = (root / DESIGN).read_text(encoding="utf-8")
-    tokens = list(declarations((root / TOKENS).read_text(encoding="utf-8")))
+    tokens = [d for d in declarations((root / TOKENS).read_text(encoding="utf-8")) if d.name.startswith("--")]
     lines = len(design.splitlines())
     errors = [f"{DESIGN}: {lines} lines (max {MAX_LINES}); keep what decides, not what the code says"]
     return (

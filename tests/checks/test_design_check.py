@@ -192,6 +192,27 @@ def test_themes_that_differ_only_in_a_quoted_name_are_measured_apart(repo: Path)
     ]
 
 
+@pytest.mark.parametrize(
+    "above",
+    [
+        '@font-face { font-family: "A"; src: url(a.woff2); }',
+        "@media print { :root { --color-page: #fff; } }",
+        '@property --color-text { syntax: "<color>"; inherits: true; initial-value: black; }',
+        "@theme inline { --color-page: #fff; }",
+    ],
+)
+def test_the_default_theme_is_the_root_wherever_it_stands(repo: Path, above: str) -> None:
+    (repo / design_check.TOKENS).write_text(f"{above}\n{TOKENS}")
+    assert design_check.check(repo) == []
+
+
+def test_without_a_root_the_first_block_is_the_default_theme(repo: Path) -> None:
+    theme = TOKENS.replace(":root", ".app", 1) + ".app.dark { --color-page: #333; }"
+    (repo / design_check.TOKENS).write_text(theme)
+    (error,) = design_check.check(repo)
+    assert "in `.app.dark`: contrast 1.25" in error
+
+
 def test_a_pair_that_cannot_be_measured_fails(repo: Path) -> None:
     (repo / design_check.TOKENS).write_text(TOKENS.replace("#222", "#22222280"))
     (error,) = design_check.check(repo)
