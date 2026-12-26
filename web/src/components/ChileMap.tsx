@@ -3,8 +3,21 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import "@/map/chile-map.css";
+import { CameraReadoutPanel } from "@/components/CameraReadoutPanel";
+import { describeCamera, type CameraReadout } from "@/map/cameraReadout";
 import { buildChileMapStyle, constrainCentreToChile, type FlyWaypoint } from "@/map/mapStyle";
+import {
+  COLOR_RELIEF_LAYER_ID,
+  DEFAULT_INTENSITY,
+  HILLSHADE_LAYER_ID,
+  MAX_INTENSITY,
+  MIN_INTENSITY,
+  buildReliefSpec,
+  resolveInsertBefore,
+} from "@/map/relief";
 import { ensureMaplibreWorker } from "@/map/worker";
+
+const RELIEF_LAYER_IDS = [COLOR_RELIEF_LAYER_ID, HILLSHADE_LAYER_ID] as const;
 
 export interface ChileMapProps {
   onMapReady?: (map: maplibregl.Map) => void;
@@ -62,9 +75,15 @@ export function ChileMap({ onMapReady }: ChileMapProps) {
   const cancelledRef = useRef(false);
   const [status, setStatus] = useState<MapStatus>({ kind: "loading" });
   const [flying, setFlying] = useState(false);
+  const [relief, setRelief] = useState(true);
+  const [intensity, setIntensity] = useState(DEFAULT_INTENSITY);
+  const [camera, setCamera] = useState<CameraReadout | null>(null);
+  // Read when the style loads; the map must not be rebuilt when the slider moves.
+  const intensityRef = useRef(intensity);
 
   useEffect(() => {
     onMapReadyRef.current = onMapReady;
+    intensityRef.current = intensity;
   });
 
   useEffect(() => {
@@ -127,6 +146,15 @@ export function ChileMap({ onMapReady }: ChileMapProps) {
         map.setTerrain(spec.terrain);
         map.setSky(spec.sky);
         map.setProjection(spec.projection);
+
+        // Relief rides on its own DEM source: sharing the terrain one makes MapLibre warn
+        // and lowers quality. The tint goes in first so the shading draws on top of it, and
+        // both go under the basemap's buildings, roads and labels.
+        const reliefSpec = buildReliefSpec({ intensity: intensityRef.current });
+        map.addSource(reliefSpec.hillshadeSourceId, reliefSpec.hillshadeSource);
+        const before = resolveInsertBefore(map.getStyle().layers.map((layer) => layer.id));
+        map.addLayer(reliefSpec.colorReliefLayer, before);
+        map.addLayer(reliefSpec.hillshadeLayer, before);
       } catch (err: unknown) {
         setStatus({ kind: "error", message: describeError(err) });
         return;
@@ -134,6 +162,32 @@ export function ChileMap({ onMapReady }: ChileMapProps) {
       setStatus({ kind: "ready" });
       onMapReadyRef.current?.(map);
     });
+
+    // The constrain callback is invisible — the map just stops moving. Reading the camera
+    // back out after a move is what makes the limits observable.
+    //
+    // `move` fires continuously through a drag or a flyTo, so the read is coalesced to one
+    // per animation frame: rendering terrain and hillshade already competes for the main
+    // thread, and a re-render per event would stutter the gesture that caused it.
+    let cameraFrame = 0;
+    const reportCamera = () => {
+      if (cameraFrame) return;
+      cameraFrame = requestAnimationFrame(() => {
+        cameraFrame = 0;
+        if (!alive) return;
+        const { lng, lat } = map.getCenter();
+        setCamera(
+          describeCamera({
+            lng,
+            lat,
+            zoom: map.getZoom(),
+            pitch: map.getPitch(),
+            bearing: map.getBearing(),
+          })
+        );
+      });
+    };
+    map.on("move", reportCamera);
 
     map.on("error", (e) => {
       const message = describeError(e.error);
@@ -148,10 +202,23 @@ export function ChileMap({ onMapReady }: ChileMapProps) {
       alive = false;
       cancelledRef.current = true;
       window.clearTimeout(loadingTimeout);
+      if (cameraFrame) cancelAnimationFrame(cameraFrame);
+      map.off("move", reportCamera);
       mapRef.current = null;
       map.remove();
     };
   }, [spec]);
+
+  // Toggling and re-shading happen on the live style; rebuilding the map for either
+  // would throw away the loaded tiles.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || status.kind !== "ready") return;
+    for (const id of RELIEF_LAYER_IDS) {
+      map.setLayoutProperty(id, "visibility", relief ? "visible" : "none");
+    }
+    map.setPaintProperty(HILLSHADE_LAYER_ID, "hillshade-exaggeration", intensity);
+  }, [relief, intensity, status.kind]);
 
   const fly = () => {
     const map = mapRef.current;
@@ -193,6 +260,34 @@ export function ChileMap({ onMapReady }: ChileMapProps) {
           <button type="button" className="chile-map__fly" onClick={fly} disabled={flying}>
             {flying ? "Flying…" : "Fly Chile"}
           </button>
+          <fieldset className="chile-map__relief">
+            <legend>Relief</legend>
+            <label>
+              <input
+                type="checkbox"
+                checked={relief}
+                onChange={(e) => {
+                  setRelief(e.target.checked);
+                }}
+              />
+              Shaded relief
+            </label>
+            <label>
+              Intensity
+              <input
+                type="range"
+                min={MIN_INTENSITY}
+                max={MAX_INTENSITY}
+                step={0.05}
+                value={intensity}
+                disabled={!relief}
+                onChange={(e) => {
+                  setIntensity(Number(e.target.value));
+                }}
+              />
+            </label>
+          </fieldset>
+          {camera && <CameraReadoutPanel camera={camera} />}
           {status.degraded !== undefined && (
             <p className="chile-map__degraded" role="status">
               Some map data failed to load: {status.degraded}
